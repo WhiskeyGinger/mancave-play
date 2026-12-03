@@ -32,7 +32,15 @@
   .grow{flex:1;min-width:0}
   .muted{color:#8A939E;font-size:14px}
   nav{position:fixed;left:0;right:0;bottom:0;background:#0E1013;border-top:1px solid #23272E;display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-  nav button{flex:1;min-height:52px;border:0;background:transparent;font-size:12px;color:#8A939E;padding:4px}
+  nav{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  nav button{flex:1 0 64px;min-height:52px;border:0;background:transparent;font-size:12px;color:#8A939E;padding:4px}
+  textarea{width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,Menlo,monospace;color:#F2F4F7;background:#171B21;border:1px solid #2A2F37;border-radius:10px;padding:12px;min-height:160px}
+  .game{display:flex;align-items:center;gap:10px;padding:10px;border:1.5px solid #23272E;border-radius:12px;margin-top:8px;cursor:pointer}
+  .game.sel{border-color:var(--gold);background:#1a1710}
+  .game img{width:26px;height:26px;object-fit:contain}
+  .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .thumbs span{display:inline-flex;align-items:center;gap:6px;background:#171B21;border:1px solid #2A2F37;border-radius:999px;padding:6px 6px 6px 12px;font-size:14px}
+  .thumbs button{min-height:30px;padding:2px 10px;font-size:13px}
   nav button.on{color:var(--gold)}
   nav b{display:block;font-size:20px;margin-bottom:2px}
   .tab{display:none}.tab.on{display:block}
@@ -64,6 +72,16 @@
       <div class="row" style="margin-top:10px"><button class="gold" id="btnWatch">▶ Watch</button><button id="btnTeam">Stats only</button></div>
       <p class="muted" style="margin:10px 0 0"><b>Watch</b> switches the stats to that team and opens the streaming site in the middle window. Then click the game and press play on the Mac; it fills the window by itself.
         <b>Stats only</b> leaves the stream window alone.</p>
+    </div>
+    <div class="card"><h2>Watch any game</h2>
+      <p class="muted" style="margin-top:0">Every game today, not just your teams. Tap one, then Watch.</p>
+      <select id="anySport"><option value="nba">NBA</option><option value="nfl">NFL</option><option value="cfb">College football</option><option value="cbb">College basketball</option>
+        <option value="nhl">NHL</option><option value="mlb">MLB</option><option value="wnba">WNBA</option><option value="soccer">Soccer</option><option value="ufc">UFC</option></select>
+      <div id="anyGames"><p class="muted">Loading…</p></div>
+      <div class="lbl">On</div><select id="anySvc"></select>
+      <div class="lbl">Spoiler delay (how far your stream runs behind)</div>
+      <select id="anyDelay"><option value="">Keep the current delay</option><option value="0">None</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option></select>
+      <button class="gold" id="btnAnyWatch" style="width:100%;margin-top:12px">▶ Watch this game</button>
     </div>
     <div class="card"><h2>Test a celebration</h2>
       <div class="lbl">Team</div><select id="tsTeam"></select>
@@ -144,6 +162,66 @@
       <div class="lbl">Volume</div><input type="range" min="10" max="100" step="5" data-path="volume" data-num>
     </div>
   </section>
+  <section class="tab" id="t-gamer">
+    <div class="card"><h2>Gamer mode</h2>
+      <button class="gold" id="btnGamer" style="width:100%">🎮 Start gamer mode on the TV</button>
+      <p class="muted">If Chrome asks about the camera on the Mac, click Allow once (that's the capture card).</p>
+      <div class="lbl">Gamer tag</div><input data-path="gamer.tag" maxlength="16">
+      <div class="lbl">Game on the banner</div><input data-path="gamer.game" maxlength="24" placeholder="Fortnite, Roblox, Rocket League…">
+      <div class="lbl">Game style</div><select data-path="gamer.theme"><option value="br">Battle royale (Fortnite)</option><option value="blocks">Block worlds (Roblox)</option><option value="cars">Car soccer (Rocket League)</option></select>
+      <div class="lbl">Game time per day (minutes, 0 = no limit)</div><input type="number" min="0" step="5" data-path="gamer.minutes" data-num>
+      <div class="lbl">Tournament players (one per line, up to 8)</div><textarea id="gBracket" style="min-height:110px;font-family:Inter,sans-serif;font-size:16px"></textarea>
+      <button id="btnBracket" style="width:100%;margin-top:8px">Save players</button>
+    </div>
+    <div class="card"><h2>Gamer remote</h2>
+      <p class="muted" style="margin-top:0">Add time, pause, celebrate wins and run polls while he plays.</p>
+      <a id="remoteLink" href="#"><button style="width:100%">Open the gamer remote</button></a>
+    </div>
+  </section>
+
+  <section class="tab" id="t-photos">
+    <div class="card"><h2>Add a photo</h2>
+      <p class="muted" style="margin-top:0">Pick what it's for, then choose a picture from your phone. It's resized and sent to the TV.</p>
+      <div class="lbl">What is it?</div>
+      <select id="phKind"><option value="player">Player (side panels)</option><option value="fighter">UFC fighter</option><option value="border">Team border picture</option>
+        <option value="wall">Bar wall background</option><option value="logo">My logo</option><option value="banner">Gamer mode banner</option></select>
+      <div id="phPlayer">
+        <div class="lbl">Sport</div><select id="phSport"><option value="nba">NBA</option><option value="nfl">NFL</option><option value="cfb">College football</option><option value="cbb">College basketball</option><option value="nhl">NHL</option><option value="mlb">MLB</option><option value="wnba">WNBA</option></select>
+        <div class="lbl">Team</div><select id="phTeam"></select>
+        <div class="lbl">Player</div><select id="phRoster"><option value="">Pick a team first</option></select>
+      </div>
+      <div id="phName"><div class="lbl" id="phNameLbl">Name</div><input id="phNameIn" placeholder=""></div>
+      <div id="phBorder"><div class="lbl">Team</div><select id="phBorderTeam"></select></div>
+      <label><button class="gold" id="btnPick" style="width:100%;margin-top:14px" onclick="document.getElementById('phFile').click()">Choose picture &amp; send</button></label>
+      <input type="file" id="phFile" accept="image/*" style="display:none">
+      <p class="muted" id="phNote" aria-live="polite"></p>
+    </div>
+    <div class="card"><h2>On the TV</h2><div id="phList"><p class="muted">Connect to the TV to see your photos.</p></div></div>
+  </section>
+
+  <section class="tab" id="t-more">
+    <div class="card"><h2>Odds &amp; Ends posts</h2>
+      <p class="muted" style="margin-top:0">Big moments post to your Discord. Have your bot create the webhook, then paste its link.</p>
+      <div class="lbl">Webhook link</div><input data-path="discord.webhook" placeholder="https://discord.com/api/webhooks/…">
+      <div class="tog"><span>Touchdowns &amp; buzzer-beaters</span><input type="checkbox" data-path="discord.touchdowns"></div>
+      <div class="tog"><span>Goals</span><input type="checkbox" data-path="discord.goals"></div>
+      <div class="tog"><span>Knockouts &amp; submissions</span><input type="checkbox" data-path="discord.knockouts"></div>
+      <div class="tog"><span>Wins</span><input type="checkbox" data-path="discord.wins"></div>
+    </div>
+    <div class="card"><h2>Feeds</h2>
+      <div class="lbl">Meme Radar signals (JSON link)</div><input data-path="feeds.memeRadar" placeholder="https://raw.githubusercontent.com/…/meme-radar.json">
+      <div class="lbl">Kalshi picks (JSON link)</div><input data-path="feeds.kalshi" placeholder="https://raw.githubusercontent.com/…/kalshi.json">
+      <div class="lbl">Phone page address</div><input data-path="phoneURL" placeholder="Paste your phone page link here">
+    </div>
+    <div class="card"><h2>Everything else</h2>
+      <p class="muted" style="margin-top:0">Edit any other setting directly: events, bets, pick'em and more. Load it, change it, save.</p>
+      <select id="advKey"><option value="events">Events (fight nights and more)</option><option value="bets">Sweat meter bets</option><option value="pickem">Pick'em</option>
+        <option value="favorites">Teams (raw)</option><option value="idle">When nothing is on</option><option value="gamer">Gamer mode (raw)</option><option value="discord">Discord (raw)</option><option value="feeds">Feeds (raw)</option></select>
+      <div class="row" style="margin-top:8px"><button id="advLoad">Load</button><button class="gold" id="advSave">Save to TV</button></div>
+      <textarea id="advText" style="margin-top:10px" spellcheck="false" placeholder="Tap Load"></textarea>
+      <p class="muted" id="advNote"></p>
+    </div>
+  </section>
 </main>
 <nav>
   <button class="on" data-tab="now"><b>▶</b>Now</button>
@@ -151,6 +229,9 @@
   <button data-tab="celebs"><b>✦</b>Celebrate</button>
   <button data-tab="look"><b>◐</b>Look</button>
   <button data-tab="screen"><b>▦</b>Screen</button>
+  <button data-tab="gamer"><b>🎮</b>Gamer</button>
+  <button data-tab="photos"><b>▣</b>Photos</button>
+  <button data-tab="more"><b>⋯</b>More</button>
 </nav>
 <div id="toast">Sent to TV</div>
 <script>
@@ -182,6 +263,10 @@ function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if
   lastSeen = Date.now(); $('dot').className='dot on';
   if (m.type==='section') { Object.assign(S, m.data); drawAll(); }
   if (m.type==='watching') toast('Opening ' + m.service + ' on the TV');
+  if (m.type==='photoSaved') { $('phNote').textContent = '✓ Saved on the TV.'; toast('Photo saved'); }
+  if (m.type==='photoError') $('phNote').textContent = "The TV couldn't save it (" + m.why + "). Try again, or use a smaller picture.";
+  if (m.type==='adv' && m.key===$('advKey').value) { $('advText').value = JSON.stringify(m.value, null, 2); $('advNote').textContent = 'Loaded. Edit, then Save to TV.'; }
+  if (m.type==='ok' && m.path===$('advKey').value) $('advNote').textContent = '✓ Saved. The TV refreshes.';
   if (m.type==='status') $('st').textContent = `Connected · TV is on ${({auto:'Auto',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
 }
 setInterval(() => { if (Date.now()-lastSeen > 90000) { $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac, then pull down to refresh.'; } }, 5000);
@@ -190,6 +275,7 @@ setInterval(() => { if (Date.now()-lastSeen > 90000) { $('dot').className='dot';
 const opt = (v,l,sel) => `<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
 function drawAll(){
   const favs = S.favorites||[];
+  try { drawGamer(); drawPhotos(); if (!$('phTeam').options.length) { phDraw(); phRoster(); } } catch(e) {}
   $('favs').innerHTML = favs.map((f,i)=>`<div class="item">${f.logo?`<img src="${esc(f.logo)}" alt="">`:''}<div class="grow"><b>${esc(f.label||f.team)}</b><div class="muted">${esc((SPORTS[f.sport]||[f.sport])[0])}</div></div>
     <button class="sm" data-up="${i}" aria-label="Move up">↑</button><button class="sm" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No teams yet</p>';
   const teamOpts = favs.map(f=>opt(f.label||f.team, f.label||f.team)).join('');
@@ -249,6 +335,120 @@ $('btnFind').onclick = async () => {
 };
 $('found').onclick = e => { const b = e.target.closest('[data-add]'); if (!b) return;
   set('favorites', (S.favorites||[]).concat([JSON.parse(b.dataset.add)])); $('found').innerHTML=''; $('addName').value=''; drawAll(); };
+
+/* ---------- Watch any game ---------- */
+const SVC = [['auto','Auto (from the TV listing)'],['nba','NBA.com / Thunder+'],['paramount','Paramount+ (CBS, UFC)'],['peacock','Peacock (NBC)'],['espn','ESPN / ABC'],
+  ['prime','Prime Video'],['netflix','Netflix'],['youtubetv','YouTube TV'],['max','HBO Max (TNT)'],['fox','FOX']];
+$('anySvc').innerHTML = SVC.map(([v,l])=>opt(v,l)).join('');
+const ANY_PATHS = Object.assign({ ufc:['UFC',['mma/ufc']] }, SPORTS);
+let anyPick = null;
+async function loadAny(){
+  const sp = $('anySport').value, paths = (ANY_PATHS[sp]||[])[1] || []; anyPick = null;
+  $('anyGames').innerHTML = '<p class="muted">Loading…</p>';
+  const evs = [];
+  await Promise.all(paths.map(async p => { try { const j = await (await fetch(`${ESPN}/${p}/scoreboard`)).json(); (j.events||[]).forEach(e => evs.push(e)); } catch(e){} }));
+  evs.sort((a,b) => { const r = e => ({in:0,pre:1,post:2})[e.competitions?.[0]?.status?.type?.state] ?? 3; return r(a)-r(b) || new Date(a.date)-new Date(b.date); });
+  if (!evs.length) { $('anyGames').innerHTML = '<p class="muted">No games today.</p>'; return; }
+  $('anyGames').innerHTML = evs.slice(0,40).map((e,i) => { const c = e.competitions?.[0] || {}, st = c.status?.type || {};
+    const cs = (c.competitors||[]).slice().sort((a,b)=>a.homeAway==='away'?-1:1);
+    const tv = [].concat(...(c.broadcasts||[]).map(b=>b.names||[])).slice(0,2).join(', ');
+    const line = sp==='ufc' ? esc(e.name||e.shortName) : cs.map(t=>`${t.team?.logo?`<img src="${esc(t.team.logo)}" alt="">`:''}<b>${esc(t.team?.abbreviation||t.team?.shortDisplayName||'')}</b>${st.state!=='pre'?' '+esc(t.score||''):''}`).join(' <span class="muted">@</span> ');
+    return `<div class="game" data-i="${i}"><div class="grow">${line}<div class="muted">${esc(st.shortDetail||'')}${tv?' · '+esc(tv):''}</div></div></div>`; }).join('');
+  $('anyGames').onclick = ev => { const g = ev.target.closest('.game'); if (!g) return; document.querySelectorAll('.game').forEach(x=>x.classList.toggle('sel', x===g)); anyPick = evs[+g.dataset.i]; };
+}
+$('anySport').onchange = loadAny; loadAny();
+$('btnAnyWatch').onclick = () => {
+  if (!anyPick) { toast('Tap a game first'); return; }
+  const sp = $('anySport').value, c = anyPick.competitions?.[0] || {};
+  const home = (c.competitors||[]).find(t=>t.homeAway==='home') || (c.competitors||[])[0] || {};
+  const team = sp==='soccer' ? (home.team?.displayName||'') : (home.team?.abbreviation||'');
+  post({ type:'cmd', cmd:'watch', sport:sp, team, service:$('anySvc').value, delay:$('anyDelay').value }); toast('Opening the game on the TV…'); };
+
+/* ---------- Gamer ---------- */
+$('btnGamer').onclick = () => { post({ type:'cmd', cmd:'mode', mode:'gamer' }); toast('Switching to gamer mode…'); };
+$('btnBracket').onclick = () => { set('gamer.bracket', $('gBracket').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8)); };
+function drawGamer(){
+  const g = S.gamer || {}; if (document.activeElement !== $('gBracket')) $('gBracket').value = (g.bracket||[]).join('\n');
+  const base = (S.phoneURL || location.href).replace(/[?#].*$/,'').replace(/[^/]*$/,'');
+  $('remoteLink').href = g.remoteKey ? base + 'remote.html?key=' + g.remoteKey : '#';
+}
+
+/* ---------- Photos ---------- */
+const slugify = x => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function phDraw(){
+  const k = $('phKind').value;
+  $('phPlayer').style.display = k==='player' ? '' : 'none';
+  $('phBorder').style.display = k==='border' ? '' : 'none';
+  $('phName').style.display = k==='fighter' || k==='player' ? '' : 'none';
+  $('phNameLbl').textContent = k==='player' ? 'Or type the name' : 'Fighter name';
+  $('phNameIn').placeholder = k==='player' ? 'Shai Gilgeous-Alexander' : 'Jon Jones';
+  const favs = S.favorites||[];
+  $('phBorderTeam').innerHTML = favs.map(f=>opt(f.label||f.team, f.label||f.team)).join('') + opt('UFC','UFC');
+  const sp = $('phSport').value, teams = favs.filter(f=>f.sport===sp);
+  const cur = $('phTeam').value;
+  $('phTeam').innerHTML = teams.map(f=>opt(f.team, f.label||f.team, f.team===cur)).join('') + opt('', 'Other team: type the player name below');
+}
+async function phRoster(){
+  const sp = $('phSport').value, team = $('phTeam').value; const path = (SPORTS[sp]||[])[1]?.[0];
+  if (!team || !path) { $('phRoster').innerHTML = opt('', 'Type the name below'); return; }
+  $('phRoster').innerHTML = opt('', 'Loading…');
+  try { const j = await (await fetch(`${ESPN}/${path}/teams/${encodeURIComponent(team.toLowerCase())}/roster`)).json();
+    let a = j.athletes || []; if (a.length && a[0].items) a = [].concat(...a.map(g=>g.items||[]));
+    a.sort((x,y)=>String(x.displayName).localeCompare(y.displayName));
+    $('phRoster').innerHTML = opt('', 'Pick a player') + a.map(p=>opt(p.displayName, `${p.displayName}${p.jersey?' #'+p.jersey:''}`)).join('');
+  } catch(e) { $('phRoster').innerHTML = opt('', "Couldn't load the roster: type the name below"); }
+}
+$('phKind').onchange = phDraw; $('phSport').onchange = () => { phDraw(); phRoster(); }; $('phTeam').onchange = phRoster;
+const SIZES = { player:[700,900,'contain'], fighter:[700,900,'contain'], border:[1920,1080,'cover'], wall:[1920,1080,'cover'], logo:[520,520,'contain'], banner:[1840,96,'cover'] };
+async function shrink(file, kind){
+  const [W,H,fit] = SIZES[kind];
+  const img = await new Promise((res,rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+  let w = W, h = H;
+  if (fit==='contain') { const sc = Math.min(W/img.width, H/img.height, 1); w = Math.round(img.width*sc); h = Math.round(img.height*sc); }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  if (fit==='cover') { const sc = Math.max(W/img.width, H/img.height), dw = img.width*sc, dh = img.height*sc; g.drawImage(img, (W-dw)/2, (H-dh)/2, dw, dh); }
+  else g.drawImage(img, 0, 0, w, h);
+  let alpha = false; if (fit==='contain') { const d = g.getImageData(0,0,w,h).data; for (let i=3;i<d.length;i+=4*97) if (d[i]<250) { alpha = true; break; } }
+  const type = alpha ? 'image/png' : 'image/jpeg';
+  return new Promise(res => c.toBlob(b => res({ blob:b, ext: alpha?'png':'jpg' }), type, 0.82));
+}
+$('phFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const kind = $('phKind').value; let slug = '';
+  if (kind==='player') slug = slugify($('phNameIn').value || $('phRoster').value);
+  if (kind==='fighter') slug = slugify($('phNameIn').value);
+  if (kind==='border') { const t = $('phBorderTeam').value; slug = slugify(t); }
+  if ((kind==='player' || kind==='fighter' || kind==='border') && !slug) { $('phNote').textContent = 'Pick or type a name first.'; return; }
+  $('phNote').textContent = 'Getting it ready…';
+  try {
+    const { blob, ext } = await shrink(f, kind);
+    $('phNote').textContent = `Sending (${Math.round(blob.size/1024)} KB)…`;
+    const r = await fetch(`https://ntfy.sh/${topic}`, { method:'PUT', body:blob,
+      headers:{ 'X-Filename': `${kind}-${slug||'pic'}.${ext}`, 'X-Message': JSON.stringify({ from:'phone', type:'photo', kind, slug }) } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    $('phNote').textContent = 'Sent. Waiting for the TV to save it…';
+  } catch(x) { $('phNote').textContent = "Couldn't send it (" + (x.message||x) + '). Check your connection and try again.'; }
+};
+function drawPhotos(){
+  const P = S.photos; if (!P) return;
+  const sent = (P.sent||[]), label = k => k.replace(/^(\w+)\//, (m,a)=>({player:'Player: ',fighter:'Fighter: ',border:'Border: '})[a]||a+': ').replace(/-/g,' ');
+  const chips = sent.map(k=>`<span>${esc(label(k))}<button data-phdel="${esc(k)}" aria-label="Remove">✕</button></span>`)
+    .concat((P.borders||[]).map(b=>`<span>Border: ${esc(b.replace(/-/g,' '))}<button data-phborder="${esc(b)}" aria-label="Remove">✕</button></span>`))
+    .concat(Array.from({length:P.wall||0}, (_,i)=>`<span>Bar wall picture ${i+1}<button data-phwall="${i}" aria-label="Remove">✕</button></span>`))
+    .concat(P.logo ? ['<span>My logo<button data-phlogo="1" aria-label="Remove">✕</button></span>'] : [])
+    .concat(P.banner ? ['<span>Gamer banner<button data-phbanner="1" aria-label="Remove">✕</button></span>'] : []);
+  $('phList').innerHTML = chips.length ? `<div class="thumbs">${chips.join('')}</div><p class="muted">Pictures in the ManCaveTV folders on the Mac still work too; they just aren't listed here.</p>` : '<p class="muted">No photos sent from the phone yet.</p>';
+}
+$('phList').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset; post({ type:'photoDel', key:d.phdel, border:d.phborder, wall:d.phwall, logo:d.phlogo, banner:d.phbanner }); toast('Removing…'); };
+
+/* ---------- Everything else ---------- */
+$('advLoad').onclick = () => { $('advNote').textContent = 'Loading…'; post({ type:'getAdv', key:$('advKey').value }); };
+$('advKey').onchange = () => { $('advText').value = ''; $('advNote').textContent = 'Tap Load'; };
+$('advSave').onclick = () => { let v; try { v = JSON.parse($('advText').value); } catch(e) { $('advNote').textContent = "That isn't valid. Check the commas and quotes."; return; }
+  const body = JSON.stringify({ from:'phone', type:'setAdv', key:$('advKey').value, value:v });
+  if (body.length > 3900) { $('advNote').textContent = 'Too long to send from the phone. Use Settings on the Mac for this one.'; return; }
+  post({ type:'setAdv', key:$('advKey').value, value:v }); $('advNote').textContent = 'Saving…'; };
 
 /* ---------- Start ---------- */
 if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
