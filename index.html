@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Man Cave · Play along</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--gold:#F5A524;--green:#2FD07A}
+  body{margin:0;background:#07080A;color:#F2F4F7;font-family:Inter,system-ui,sans-serif;min-height:100vh}
+  main{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+  .brand{font-family:Oswald,sans-serif;letter-spacing:4px;color:var(--gold);font-size:14px}
+  h1{font-family:Oswald,sans-serif;font-size:34px;margin:2px 0 18px}
+  .card{background:#101317;border:1px solid #23272E;border-radius:16px;padding:18px;margin-bottom:14px}
+  .lbl{font-size:12px;font-weight:700;letter-spacing:2px;color:#8A939E;text-transform:uppercase}
+  input{width:100%;box-sizing:border-box;font:inherit;font-size:20px;color:#F2F4F7;background:#171B21;border:1px solid #2A2F37;border-radius:12px;padding:14px;margin:10px 0}
+  button{font:inherit;font-weight:700;font-size:18px;border-radius:12px;border:2px solid #2A2F37;background:#171B21;color:#F2F4F7;padding:16px;min-height:56px;width:100%;cursor:pointer}
+  button.primary{background:var(--gold);border-color:var(--gold);color:#07080A}
+  button.picked{background:var(--green);border-color:var(--green);color:#07080A}
+  button:disabled{opacity:.5}
+  .opts{display:grid;gap:10px;margin-top:14px}
+  .q{font-family:Oswald,sans-serif;font-size:28px;line-height:1.15;margin-top:6px}
+  .meta{color:#A9B1BB;font-size:14px;margin-top:6px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1E2228;font-size:18px}
+  .pts{font-family:Oswald,sans-serif;color:var(--gold);font-size:22px}
+  .me{color:var(--green);font-weight:700}
+  .result{font-size:16px;line-height:1.4}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">ODDS &amp; ENDS · MAN CAVE</div>
+  <h1>Play along</h1>
+
+  <div class="card" id="join">
+    <div class="lbl">Your name</div>
+    <input id="name" maxlength="16" autocomplete="nickname" placeholder="What should the TV call you?">
+    <button class="primary" id="go">Join the game</button>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="card">
+      <div class="lbl" id="qlbl">Current question</div>
+      <div class="q" id="qtext">Waiting for the next question…</div>
+      <div class="meta" id="qmeta"></div>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="card" id="lastCard" style="display:none"><div class="lbl">Last question</div><div class="result" id="last"></div></div>
+    <div class="card"><div class="lbl">Leaderboard</div><div id="board"></div></div>
+    <div class="meta" style="text-align:center">You're <span class="me" id="meName"></span> · Room <span id="roomLbl"></span></div>
+  </div>
+</main>
+<script>
+const room = (new URLSearchParams(location.search).get('room')||'').toUpperCase();
+const topic = `mancave-${room.toLowerCase()}-tv`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let name = localStorage.getItem('mancave.name') || '', state = null, picks = JSON.parse(localStorage.getItem('mancave.picks')||'{}');
+$('name').value = name; $('roomLbl').textContent = room || '—';
+
+const send = msg => fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(Object.assign({ from:'phone', name }, msg)) });
+function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (m && m.from==='tv' && m.type==='state') { state = m; draw(); } }
+
+function draw(){
+  if (!state) return;
+  const q = state.q, open = q && Date.now() < q.locksAt;
+  $('qtext').textContent = q ? q.text : 'Waiting for the next question…';
+  $('qmeta').textContent = q ? `${q.count} answered · ${open ? 'locks in '+Math.max(0,Math.ceil((q.locksAt-Date.now())/1000))+'s' : 'locked, watch the TV!'}` : '';
+  $('opts').innerHTML = q ? q.options.map(o => `<button data-o="${esc(o)}" class="${picks[q.id]===o?'picked':''}" ${(!open||picks[q.id])?'disabled':''}>${esc(o)}</button>`).join('') : '';
+  if (state.last) { $('lastCard').style.display=''; const won = (state.last.winners||[]).some(w=>w.startsWith(name));
+    $('last').innerHTML = `${esc(state.last.text)}<br>Answer: <b style="color:#2FD07A">${esc(state.last.correct)}</b><br>${won?'<b class="me">You got it! 🎉</b>':(state.last.winners||[]).length?'Got it: '+esc(state.last.winners.join(', ')):'Nobody got it'}`; }
+  $('board').innerHTML = (state.board||[]).map((r,i)=>`<div class="row"><span class="${r.name===name?'me':''}">${i===0?'👑 ':''}${esc(r.name)}</span><span class="pts">${r.pts}</span></div>`).join('') || '<div class="meta">No scores yet</div>';
+}
+$('opts').onclick = e => { const b = e.target.closest('[data-o]'); if (!b || !state?.q) return;
+  picks[state.q.id] = b.dataset.o; localStorage.setItem('mancave.picks', JSON.stringify(picks));
+  send({ type:'answer', qid: state.q.id, pick: b.dataset.o }); draw(); if (navigator.vibrate) navigator.vibrate(30); };
+
+async function start(){
+  $('join').classList.add('hidden'); $('game').classList.remove('hidden'); $('meName').textContent = name;
+  send({ type:'join' });
+  try { const t = await (await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=30m`)).text();
+    t.trim().split('\n').forEach(l => { try { handle(JSON.parse(l).message); } catch(e){} }); } catch(e){}
+  const es = new EventSource(`https://ntfy.sh/${topic}/sse`);
+  es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
+  setInterval(draw, 1000);
+}
+$('go').onclick = () => { name = $('name').value.trim().slice(0,16); if (!name) { $('name').focus(); return; } localStorage.setItem('mancave.name', name); start(); };
+if (!room) { $('join').innerHTML = '<div class="q">Scan the QR code on the TV to join.</div>'; }
+else if (name) start();
+</script>
+</body>
+</html>

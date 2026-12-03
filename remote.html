@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Man Cave · Gamer remote</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#07080A;color:#F2F4F7;font-family:Inter,system-ui,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+  .brand{font-family:Oswald,sans-serif;letter-spacing:4px;color:#F5A524;font-size:14px}
+  h1{font-family:Oswald,sans-serif;font-size:32px;margin:2px 0 14px}
+  .card{background:#101317;border:1px solid #23272E;border-radius:16px;padding:16px;margin-bottom:14px}
+  .lbl{font-size:12px;font-weight:700;letter-spacing:2px;color:#8A939E;text-transform:uppercase;margin-bottom:10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{font:inherit;font-weight:700;font-size:17px;border-radius:12px;border:2px solid #2A2F37;background:#171B21;color:#F2F4F7;padding:14px 10px;min-height:58px;cursor:pointer}
+  button:active{transform:scale(.97)}
+  .big{grid-column:span 2;font-size:22px;min-height:70px}
+  .gold{background:#FACC15;border-color:#FACC15;color:#07080A}
+  .green{background:#2FD07A;border-color:#2FD07A;color:#07080A}
+  .red{background:#FF5A5F;border-color:#FF5A5F;color:#07080A}
+  .blue{background:#1E90FF;border-color:#1E90FF;color:#fff}
+  .orange{background:#FF8A00;border-color:#FF8A00;color:#07080A}
+  .stat{display:flex;justify-content:space-between;font-size:18px;padding:4px 0}
+  .stat b{font-family:Oswald,sans-serif;font-size:24px}
+  input{width:100%;box-sizing:border-box;font:inherit;font-size:18px;color:#F2F4F7;background:#171B21;border:1px solid #2A2F37;border-radius:12px;padding:12px;margin-bottom:10px}
+  .hidden{display:none}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2FD07A;color:#07080A;font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">ODDS &amp; ENDS · MAN CAVE</div>
+  <h1>Gamer remote</h1>
+  <div class="card"><div class="stat"><span id="tag">Connecting…</span><b id="lvl"></b></div><div class="stat"><span>Game time left</span><b id="left">–</b></div><div class="stat hidden" id="scoreRow"><span>Score</span><b id="score"></b></div></div>
+
+  <div class="card"><div class="lbl">Big moments</div><div class="grid" id="moments"></div></div>
+
+  <div class="card"><div class="lbl">Screen time</div><div class="grid">
+    <button class="green" data-c="homework">📚 Homework done<br><small>+30 min</small></button>
+    <button class="green" data-c="chores">🧹 Chores done<br><small>+15 min</small></button>
+    <button data-c="plus15">＋15 min</button><button data-c="minus15">－15 min</button>
+    <button data-c="bedtime">🌙 Bedtime: 5 min</button><button data-c="pause">⏸ Pause / resume</button>
+  </div></div>
+
+  <div class="card"><div class="lbl">Family fun</div><div class="grid">
+    <button data-c="match">🎯 New match poll</button><button data-c="trivia">❓ Trivia question</button>
+    <button data-c="bracket" class="big">🏆 Show / hide tournament</button>
+  </div>
+  <div id="matchBox" class="hidden" style="margin-top:12px"><div class="lbl">Who won this tournament match?</div><div class="grid" id="matchBtns"></div></div></div>
+
+  <div class="card"><div class="lbl">Shout-out on the TV</div><input id="msg" maxlength="22" placeholder="NICE ONE BUDDY!"><button class="gold" style="width:100%" id="send">Send to TV</button></div>
+</main>
+<div id="toast">Sent!</div>
+<script>
+const key = (new URLSearchParams(location.search).get('key')||'').toLowerCase();
+const topic = `mancave-remote-${key}`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MOMENTS = {
+  br:     [['victory','🏆 VICTORY!','gold big'],['elim','💥 Elimination',''],['levelup','⬆️ Level up',''],['lost','GG, next one','red']],
+  blocks: [['victory','🏆 Win!','gold big'],['obby','🧱 Obby complete',''],['levelup','⬆️ Level up',''],['boss','🐉 Boss defeated',''],['lost','GG, next one','red']],
+  cars:   [['goal','⚽ His team scored','blue'],['goalOpp','Other team scored','orange'],['save','🧤 Epic save',''],['victory','🏆 Match won!','gold'],['lost','GG, next one','red'],['resetScore','↺ Reset score','']],
+};
+let theme = null;
+const send = (cmd, arg) => { fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify({ from:'remote', cmd, arg }) });
+  const t=$('toast'); t.style.opacity=1; setTimeout(()=>t.style.opacity=0,700); if (navigator.vibrate) navigator.vibrate(25); };
+function drawMoments(th){ if (th===theme) return; theme = th;
+  $('moments').innerHTML = (MOMENTS[th]||MOMENTS.br).map(([c,l,cls])=>`<button class="${cls}" data-c="${c}">${l}</button>`).join(''); }
+const fmt = s => { s=Math.max(0,Math.round(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
+function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (!m || m.from!=='tv') return;
+  drawMoments(m.theme); $('tag').textContent = m.tag; $('lvl').textContent = 'LEVEL '+m.level; $('left').textContent = m.paused ? 'Paused' : fmt(m.left);
+  $('scoreRow').classList.toggle('hidden', m.theme!=='cars'); if (m.score) $('score').innerHTML = `<span style="color:#1E90FF">${m.score.blue}</span> – <span style="color:#FF8A00">${m.score.orange}</span>`;
+  $('matchBox').classList.toggle('hidden', !m.match);
+  if (m.match) $('matchBtns').innerHTML = m.match.map(n=>`<button class="gold" data-w="${esc(n)}">${esc(n)}</button>`).join('');
+}
+document.body.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c) send(b.dataset.c); if (b.dataset.w) send('winner', b.dataset.w); });
+$('send').onclick = () => { const v = $('msg').value.trim(); if (v) { send('message', v); $('msg').value=''; } };
+drawMoments('br');
+if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
+else {
+  fetch(`https://ntfy.sh/${topic}/json?poll=1&since=10m`).then(r=>r.text()).then(t=>t.trim().split('\n').forEach(l=>{ try { handle(JSON.parse(l).message); } catch(e){} })).catch(()=>{});
+  const es = new EventSource(`https://ntfy.sh/${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
+  fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify({ from:'remote', type:'hello' }) });
+}
+</script>
+</body>
+</html>

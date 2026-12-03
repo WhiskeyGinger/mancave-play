@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Man Cave TV · Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--gold:#F5A524;--green:#2FD07A}
+  body{margin:0;background:#07080A;color:#F2F4F7;font-family:Inter,system-ui,sans-serif;font-size:16px}
+  main{max-width:560px;margin:0 auto;padding:16px 14px 90px}
+  .brand{font-family:Oswald,sans-serif;letter-spacing:4px;color:var(--gold);font-size:13px}
+  h1{font-family:Oswald,sans-serif;font-size:30px;margin:2px 0 6px}
+  h2{font-family:Oswald,sans-serif;font-size:20px;margin:0 0 10px}
+  .status{font-size:14px;color:#A9B1BB;margin-bottom:12px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:5px;background:#5B636E;margin-right:6px}
+  .dot.on{background:var(--green)}
+  .card{background:#101317;border:1px solid #23272E;border-radius:16px;padding:16px;margin-bottom:14px}
+  .lbl{font-size:12px;font-weight:700;letter-spacing:1.5px;color:#8A939E;text-transform:uppercase;margin:12px 0 6px}
+  input,select{width:100%;box-sizing:border-box;font:inherit;color:#F2F4F7;background:#171B21;border:1px solid #2A2F37;border-radius:10px;padding:12px;min-height:48px}
+  input[type=color]{padding:4px;height:48px}
+  input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--green)}
+  input[type=range]{padding:0;accent-color:var(--gold)}
+  button{font:inherit;font-weight:700;border-radius:12px;border:1.5px solid #2A2F37;background:#171B21;color:#F2F4F7;padding:12px 14px;min-height:50px;cursor:pointer}
+  button.gold{background:var(--gold);border-color:var(--gold);color:#07080A}
+  button.sm{min-height:40px;padding:6px 12px;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row{display:flex;gap:10px;align-items:center}
+  .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #1E2228}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1E2228}
+  .item img{width:34px;height:34px;object-fit:contain}
+  .grow{flex:1;min-width:0}
+  .muted{color:#8A939E;font-size:14px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#0E1013;border-top:1px solid #23272E;display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;min-height:52px;border:0;background:transparent;font-size:12px;color:#8A939E;padding:4px}
+  nav button.on{color:var(--gold)}
+  nav b{display:block;font-size:20px;margin-bottom:2px}
+  .tab{display:none}.tab.on{display:block}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--green);color:#07080A;font-weight:700;padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">ODDS &amp; ENDS · MAN CAVE TV</div>
+  <h1>Control</h1>
+  <div class="status"><span class="dot" id="dot"></span><span id="st">Connecting to the TV…</span></div>
+
+  <section class="tab on" id="t-now">
+    <div class="card"><h2>What's on</h2>
+      <div class="grid">
+        <button class="gold" data-mode="auto">Auto: my teams</button>
+        <button data-mode="wall">Sports bar wall</button>
+        <button data-mode="ufc">UFC fight night</button>
+        <button id="btnFill">Fill stream window</button>
+        <button id="btnReload">Refresh screen</button>
+      </div>
+      <div class="lbl">Show one team</div>
+      <div class="row"><select id="nowTeam"></select><button class="sm" id="btnTeam" style="flex:0 0 auto">Show</button></div>
+      <p class="muted" style="margin:10px 0 0">The stream window stays as it is. This changes the stats screen around it.</p>
+    </div>
+    <div class="card"><h2>Test a celebration</h2>
+      <div class="lbl">Team</div><select id="tsTeam"></select>
+      <div class="lbl">Moment</div><select id="tsMoment"></select>
+      <button class="gold" id="btnTest" style="width:100%;margin-top:12px">Play it on the TV</button>
+    </div>
+  </section>
+
+  <section class="tab" id="t-teams">
+    <div class="card"><h2>My teams</h2>
+      <p class="muted" style="margin-top:0">In Auto mode the TV shows whichever is playing. Higher on the list wins if two play at once.</p>
+      <div id="favs"></div>
+      <div class="lbl">Add a team</div>
+      <select id="addSport"></select>
+      <div class="row" style="margin-top:8px"><input id="addName" placeholder="Chiefs, Lakers, Texas, Real Madrid…"><button class="sm" id="btnFind" style="flex:0 0 auto">Find</button></div>
+      <div class="chips" id="found"></div>
+      <div class="tog"><span>Include UFC in Auto mode</span><input type="checkbox" data-path="ufcInAuto"></div>
+      <div class="lbl">When none of my teams are playing</div>
+      <select data-path="idle.screen"><option value="wall">Sports bar wall</option><option value="espn">ESPN live scores</option></select>
+    </div>
+  </section>
+
+  <section class="tab" id="t-celebs">
+    <div class="card"><h2>Celebrations</h2>
+      <p class="muted" style="margin-top:0">Turn moments on or off and write your own banner words. <b>{team}</b> becomes the team name.</p>
+      <div id="moments"></div>
+      <div class="lbl">Big celebration length (seconds)</div><input type="number" min="3" max="15" step="0.5" data-path="fx.duration" data-num>
+      <div class="lbl">Intro length (seconds)</div><input type="number" min="4" max="15" step="1" data-path="fx.introSecs" data-num>
+      <div class="tog"><span>Confetti</span><input type="checkbox" data-path="fx.confetti"></div>
+      <div class="tog"><span>Take over the whole TV for big moments</span><input type="checkbox" data-path="fx.takeover"></div>
+      <div class="tog"><span>Kickoff and walkout intros</span><input type="checkbox" data-path="fx.intros"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-look">
+    <div class="card"><h2>Themes</h2>
+      <p class="muted" style="margin-top:0">One tap sets colors, font, titles and the bar wall background.</p>
+      <div class="grid" id="themes">
+        <button data-theme="personal">My Man Cave</button><button data-theme="thunder">Thunder Night</button>
+        <button data-theme="steelers">Steel City</button><button data-theme="sooners">Boomer Sooner</button>
+        <button data-theme="bayern">Bayern Red</button><button data-theme="stadium">Stadium Night</button>
+        <button data-theme="kneipe" style="grid-column:span 2">Deutsche Kneipe</button>
+      </div></div>
+    <div class="card"><h2>Look</h2>
+      <div class="lbl">Brand name</div><input data-path="look.brand" maxlength="24">
+      <div class="lbl">Bar wall title</div><input data-path="look.wallTitle" maxlength="24">
+      <div class="grid"><div><div class="lbl">Main color</div><input type="color" data-path="look.accent"></div><div><div class="lbl">Background</div><input type="color" data-path="look.bg"></div></div>
+      <div class="grid"><div><div class="lbl">Text color</div><input type="color" data-path="look.text"></div><div><div class="lbl">Bar wall title</div><input type="color" data-path="look.wallTitleColor"></div></div>
+      <div class="lbl">Headline font</div><select data-path="look.font"></select>
+      <div class="lbl">Bar wall language</div><select data-path="look.lang"><option value="en">English</option><option value="de">Deutsch</option></select>
+    </div>
+    <div class="card"><h2>Game border</h2>
+      <p class="muted" style="margin-top:0">The picture behind the stats around your game.</p>
+      <div class="lbl">Style</div>
+      <select data-path="border.style"><option value="auto">Team pictures (logo pattern if no picture)</option><option value="logos">Team logo pattern</option><option value="colors">Plain colors (old look)</option></select>
+      <div class="tog"><span>Both teams (half and half)</span><input type="checkbox" data-path="border.split"></div>
+      <div class="lbl">Darkness</div><input type="range" min="0" max="90" step="5" data-path="border.dim" data-num>
+    </div>
+    <div class="card"><h2>Bar wall</h2>
+      <div class="lbl">Background</div>
+      <select data-path="wallOpts.bgStyle"><option value="plain">Plain dark</option><option value="pictures">My pictures</option><option value="team">Team colors</option><option value="stadium">Stadium lights</option><option value="carbon">Carbon fiber</option><option value="kneipe">German Kneipe (dark wood)</option></select>
+      <div class="lbl">Team for "Team colors"</div><select data-path="wallOpts.bgTeam" data-num id="bgTeam"></select>
+      <div class="lbl">Darkness</div><input type="range" min="0" max="95" step="5" data-path="wallOpts.bgDim" data-num>
+      <div class="lbl">Seconds per slide</div><input type="number" min="5" max="120" step="5" data-path="wallOpts.slideSecs" data-num>
+      <div id="wallToggles"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-screen">
+    <div class="card"><h2>Around the game</h2>
+      <div class="lbl">Layout</div><select data-path="panels.layout"><option value="classic">Classic stats</option><option value="players">Players on the sides (like UFC)</option></select>
+      <div id="panelToggles"></div></div>
+    <div class="card"><h2>Game sound</h2>
+      <div class="lbl">Sound</div>
+      <select data-path="soundMode"><option value="broadcast">Broadcast crowd only (turn the game up)</option><option value="arena">Add arena crowd sounds</option></select>
+      <div class="tog"><span>Sound on</span><input type="checkbox" data-path="sounds"></div>
+      <div class="lbl">Boost on big moments</div><input type="range" min="5" max="50" step="5" data-path="boost.amount" data-num>
+      <div class="lbl">Volume</div><input type="range" min="10" max="100" step="5" data-path="volume" data-num>
+    </div>
+  </section>
+</main>
+<nav>
+  <button class="on" data-tab="now"><b>▶</b>Now</button>
+  <button data-tab="teams"><b>★</b>Teams</button>
+  <button data-tab="celebs"><b>✦</b>Celebrate</button>
+  <button data-tab="look"><b>◐</b>Look</button>
+  <button data-tab="screen"><b>▦</b>Screen</button>
+</nav>
+<div id="toast">Sent to TV</div>
+<script>
+const key = (new URLSearchParams(location.search).get('key')||'').toLowerCase();
+const topic = `mancave-ctl-${key}`;
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports';
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S = { favorites:[], fx:{ moments:{} }, look:{}, panels:{}, wallOpts:{}, idle:{} };
+let lastSeen = 0;
+
+const SPORTS = { nfl:['NFL',['football/nfl']], cfb:['College football',['football/college-football'],'limit=1000'], nba:['NBA',['basketball/nba']],
+  wnba:['WNBA',['basketball/wnba']], cbb:['College basketball',['basketball/mens-college-basketball'],'limit=1000'], mlb:['MLB',['baseball/mlb']], nhl:['NHL',['hockey/nhl']],
+  soccer:['Soccer',['soccer/ger.1','soccer/uefa.champions','soccer/eng.1','soccer/esp.1','soccer/ita.1','soccer/fra.1','soccer/usa.1','soccer/fifa.friendly']] };
+const MOMENTS = [['touchdown','Touchdown','TOUCHDOWN'],['fieldgoal','Field goal','FIELD GOAL'],['safety','Safety','SAFETY'],['buzzer','Buzzer-beater','BUZZER BEATER'],
+  ['three','Three-pointer','THREE!'],['goal','Goal','GOAL!'],['run','Runs (baseball)','RUN SCORES'],['win','Your team wins','{TEAM} WIN'],
+  ['knockout','UFC knockout','KNOCKOUT!'],['submission','UFC submission','SUBMISSION!'],['decision','UFC decision','WINNER']];
+const FONTS = ['Oswald','Bebas Neue','Anton','Teko','Barlow Condensed','Saira Condensed','Russo One','Black Ops One','UnifrakturMaguntia'];
+const PANELS = [['winprob','Win probability chart'],['line','Betting line'],['leaders','Leaders / match events'],['stats','Team stats'],['plays','Scoring plays'],['phone','Phone game panel'],['ticker','Bottom ticker']];
+const WALL = [['scores','Live scores'],['standings','Standings'],['next','Next up countdowns'],['headlines','Headlines'],['sweat','Sweat meter'],['meme','Meme Radar']];
+
+/* ---------- Talking to the TV ---------- */
+const post = msg => fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(Object.assign({ from:'phone' }, msg)) });
+const toast = t => { const el=$('toast'); el.textContent=t; el.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.opacity=0,900); };
+const set = (path, value) => { post({ type:'set', path, value }); setLocal(path, value); toast('Sent to TV'); };
+function getPath(path){ return path.split('.').reduce((o,k)=>o==null?o:o[k], S); }
+function setLocal(path, value){ const p = path.split('.'); let o = S; for (let i=0;i<p.length-1;i++){ o[p[i]] = o[p[i]] ?? {}; o = o[p[i]]; } o[p[p.length-1]] = value; }
+function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (!m || m.from!=='tv') return;
+  lastSeen = Date.now(); $('dot').className='dot on';
+  if (m.type==='section') { Object.assign(S, m.data); drawAll(); }
+  if (m.type==='status') $('st').textContent = `Connected · TV is on ${({auto:'Auto',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
+}
+setInterval(() => { if (Date.now()-lastSeen > 90000) { $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac, then pull down to refresh.'; } }, 5000);
+
+/* ---------- Drawing ---------- */
+const opt = (v,l,sel) => `<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
+function drawAll(){
+  const favs = S.favorites||[];
+  $('favs').innerHTML = favs.map((f,i)=>`<div class="item">${f.logo?`<img src="${esc(f.logo)}" alt="">`:''}<div class="grow"><b>${esc(f.label||f.team)}</b><div class="muted">${esc((SPORTS[f.sport]||[f.sport])[0])}</div></div>
+    <button class="sm" data-up="${i}" aria-label="Move up">↑</button><button class="sm" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No teams yet</p>';
+  const teamOpts = favs.map(f=>opt(f.label||f.team, f.label||f.team)).join('');
+  if ($('tsTeam').options.length !== favs.length) { $('tsTeam').innerHTML = teamOpts; $('nowTeam').innerHTML = teamOpts; }
+  $('bgTeam').innerHTML = favs.map((f,i)=>opt(i, f.label||f.team, (S.wallOpts?.bgTeam||0)==i)).join('');
+  if (!$('moments').dataset.built) {
+    $('moments').innerHTML = MOMENTS.map(([k,l,d])=>`<div class="tog" style="flex-wrap:wrap"><span style="flex:1">${l}</span><input type="checkbox" data-mo="${k}">
+      <input data-mt="${k}" placeholder="${d}" maxlength="28" style="flex:1 0 100%;margin-top:8px"></div>`).join('');
+    $('moments').dataset.built = 1;
+  }
+  MOMENTS.forEach(([k]) => { const m = (S.fx?.moments||{})[k] || {on:true,text:''};
+    const cb = document.querySelector(`[data-mo="${k}"]`), tx = document.querySelector(`[data-mt="${k}"]`);
+    cb.checked = m.on!==false; if (document.activeElement!==tx) tx.value = m.text||''; });
+  document.querySelectorAll('[data-path]').forEach(el => { if (document.activeElement===el) return; const v = getPath(el.dataset.path);
+    if (el.type==='checkbox') el.checked = v!==false; else if (v!=null) el.value = v; });
+}
+$('tsMoment').innerHTML = MOMENTS.map(([k,l])=>opt(k,l)).join('');
+document.querySelector('[data-path="look.font"]').innerHTML = FONTS.map(f=>opt(f,f)).join('');
+$('addSport').innerHTML = Object.entries(SPORTS).map(([k,v])=>opt(k,v[0])).join('');
+$('wallToggles').innerHTML = WALL.map(([k,l])=>`<div class="tog"><span>${l}</span><input type="checkbox" data-path="wallOpts.${k}"></div>`).join('');
+$('panelToggles').innerHTML = PANELS.map(([k,l])=>`<div class="tog"><span>${l}</span><input type="checkbox" data-path="panels.${k}"></div>`).join('');
+
+/* ---------- Inputs ---------- */
+document.addEventListener('change', e => { const el = e.target;
+  if (el.dataset.path) set(el.dataset.path, el.type==='checkbox' ? el.checked : el.dataset.num!==undefined ? +el.value : el.value);
+  if (el.dataset.mo) { const k = el.dataset.mo; const m = Object.assign({on:true,text:''}, (S.fx?.moments||{})[k], { on:el.checked }); set(`fx.moments.${k}`, m); }
+  if (el.dataset.mt) { const k = el.dataset.mt; const m = Object.assign({on:true,text:''}, (S.fx?.moments||{})[k], { text:el.value }); set(`fx.moments.${k}`, m); }
+});
+document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.id==='t-'+b.dataset.tab)); window.scrollTo(0,0); };
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { post({ type:'cmd', cmd:'mode', mode:b.dataset.mode }); toast('Switching…'); });
+document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { post({ type:'cmd', cmd:'theme', theme:b.dataset.theme }); toast('Theme sent to TV');
+  document.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('gold', x===b)); });
+$('btnFill').onclick = () => { post({ type:'cmd', cmd:'fill' }); toast('Filling the stream window (tap again to undo)'); };
+$('btnReload').onclick = () => { post({ type:'cmd', cmd:'reload' }); toast('Refreshing…'); };
+$('btnTeam').onclick = () => { const f = (S.favorites||[]).find(x=>(x.label||x.team)===$('nowTeam').value); if (!f) return;
+  post({ type:'cmd', cmd:'mode', mode:'team', sport:f.sport, team:f.team }); toast('Switching…'); };
+$('btnTest').onclick = () => { post({ type:'cmd', cmd:'test', team:$('tsTeam').value, moment:$('tsMoment').value }); toast('Playing on the TV'); };
+$('favs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const L = (S.favorites||[]).slice();
+  if (b.dataset.rm) L.splice(+b.dataset.rm,1);
+  if (b.dataset.up && +b.dataset.up>0) { const i=+b.dataset.up; [L[i-1],L[i]]=[L[i],L[i-1]]; }
+  set('favorites', L); drawAll(); };
+$('btnFind').onclick = async () => {
+  const sport = $('addSport').value, q = $('addName').value.trim().toLowerCase(); if (!q) return;
+  const [, paths, qs] = SPORTS[sport]; $('found').innerHTML = '<span class="muted">Searching…</span>';
+  const found = new Map();
+  await Promise.all(paths.map(async p => { try { const j = await (await fetch(`${ESPN}/${p}/teams${qs?'?'+qs:''}`)).json();
+    for (const t of (j.sports?.[0]?.leagues?.[0]?.teams||[]).map(x=>x.team)) {
+      const names = [t.abbreviation,t.displayName,t.shortDisplayName,t.name,t.location].filter(Boolean).map(s=>s.toLowerCase());
+      if (names.some(n=>n===q || n.includes(q))) found.set(t.id, t); } } catch(e){} }));
+  $('found').innerHTML = [...found.values()].slice(0,10).map(t=>`<button class="sm" data-add='${esc(JSON.stringify({ sport, team: sport==='soccer'?t.displayName:t.abbreviation,
+     label:t.shortDisplayName||t.displayName, logo:(t.logos||[])[0]?.href||'', color:t.color||'', altColor:t.alternateColor||'' }))}'>+ ${esc(t.displayName)}</button>`).join('')
+    || '<span class="muted">No match. Try another spelling.</span>';
+};
+$('found').onclick = e => { const b = e.target.closest('[data-add]'); if (!b) return;
+  set('favorites', (S.favorites||[]).concat([JSON.parse(b.dataset.add)])); $('found').innerHTML=''; $('addName').value=''; drawAll(); };
+
+/* ---------- Start ---------- */
+if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
+else {
+  const es = new EventSource(`https://ntfy.sh/${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
+  es.onopen = () => post({ type:'hello' });
+  setInterval(() => { if (Date.now()-lastSeen > 60000) post({ type:'hello' }); }, 30000);
+}
+</script>
+</body>
+</html>
