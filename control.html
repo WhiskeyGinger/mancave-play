@@ -63,6 +63,7 @@
     <div class="card"><h2>What's on</h2>
       <div class="grid">
         <button class="gold" data-mode="auto">Auto: my teams</button>
+        <button data-mode="tv">🛋 Regular TV</button>
         <button data-mode="wall">Sports bar wall</button>
         <button data-mode="ufc">UFC fight night</button>
         <button id="btnFill">Fill stream window</button>
@@ -418,7 +419,7 @@ function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if
   if (m.type==='photoError') $('phNote').textContent = "The TV couldn't save it (" + m.why + "). Try again, or use a smaller picture.";
   if (m.type==='adv' && m.key===$('advKey').value) { $('advText').value = JSON.stringify(m.value, null, 2); $('advNote').textContent = 'Loaded. Edit, then Save to TV.'; }
   if (m.type==='ok' && m.path===$('advKey').value) $('advNote').textContent = '✓ Saved. The TV refreshes.';
-  if (m.type==='status') $('st').textContent = `Connected · TV is on ${({auto:'Auto',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
+  if (m.type==='status') $('st').textContent = `Connected · TV is on ${({auto:'Auto',tv:'regular TV',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
 }
 setInterval(() => { if (Date.now()-lastSeen > 90000) { $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac, then pull down to refresh.'; } }, 5000);
 
