@@ -58,7 +58,7 @@ const topic = `mancave-remote-${key}`;
 const $ = id => document.getElementById(id);
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MOMENTS = {
-  br:     [['victory','🏆 VICTORY!','gold big'],['elim','💥 Elimination',''],['levelup','⬆️ Level up',''],['lost','GG, next one','red']],
+  br:     [['victory','🏆 VICTORY!','gold big'],['elim','💥 Elimination',''],['unelim','−1 elim',''],['levelup','⬆️ Level up',''],['lost','GG, next one','red']],
   blocks: [['victory','🏆 Win!','gold big'],['obby','🧱 Obby complete',''],['levelup','⬆️ Level up',''],['boss','🐉 Boss defeated',''],['lost','GG, next one','red']],
   cars:   [['goal','⚽ His team scored','blue'],['goalOpp','Other team scored','orange'],['save','🧤 Epic save',''],['victory','🏆 Match won!','gold'],['lost','GG, next one','red'],['resetScore','↺ Reset score','']],
 };

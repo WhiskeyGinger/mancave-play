@@ -397,14 +397,20 @@ const PANELS = [['winprob','Win probability chart'],['line','Betting line'],['le
 const WALL = [['scores','Live scores'],['standings','Standings'],['next','Next up countdowns'],['headlines','Headlines'],['sweat','Sweat meter'],['meme','Meme Radar']];
 
 /* ---------- Talking to the TV ---------- */
-const post = msg => fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(Object.assign({ from:'phone' }, msg)) });
+let busyUntil = 0;
+const post = msg => fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(Object.assign({ from:'phone' }, msg)) })
+  .then(r => { if (r.status === 429) { busyUntil = Date.now() + 120000; $('st').textContent = 'The free relay is busy (too many messages from your Wi-Fi). Wait a couple of minutes, then pull down to refresh.'; } return r; })
+  .catch(() => {});
 const toast = t => { const el=$('toast'); el.textContent=t; el.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.opacity=0,900); };
-const set = (path, value) => { post({ type:'set', path, value }); setLocal(path, value); toast('Sent to TV'); };
+/* Never send changes before the TV has sent its settings: otherwise an empty list on the phone could replace your real teams */
+const set = (path, value) => { if (!lastSeen) { toast('Not connected to the TV yet'); return; } post({ type:'set', path, value }); setLocal(path, value); toast('Sent to TV'); };
 function getPath(path){ return path.split('.').reduce((o,k)=>o==null?o:o[k], S); }
 function setLocal(path, value){ const p = path.split('.'); let o = S; for (let i=0;i<p.length-1;i++){ o[p[i]] = o[p[i]] ?? {}; o = o[p[i]]; } o[p[p.length-1]] = value; }
 function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (!m || m.from!=='tv') return;
   lastSeen = Date.now(); $('dot').className='dot on';
   if (m.type==='section') { Object.assign(S, m.data); drawAll(); }
+  if (m.type==='sections') { (m.list||[]).forEach(x => Object.assign(S, x.data)); drawAll();
+    if (m.status) handle(JSON.stringify(Object.assign({ from:'tv', type:'status' }, m.status))); }
   if (m.type==='watching') toast('Opening ' + m.service + ' on the TV');
   if (m.type==='powerok' && String(m.what).startsWith('remote:')) { const r = m.what.slice(7);
     $('remNote').textContent = /not allowed|assistive|1002|-1743|-25211/i.test(r) ? "The Mac needs one permission for this: see the note in READ ME FIRST (Accessibility)." :
@@ -421,7 +427,7 @@ function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if
   if (m.type==='ok' && m.path===$('advKey').value) $('advNote').textContent = '✓ Saved. The TV refreshes.';
   if (m.type==='status') $('st').textContent = `Connected · TV is on ${({auto:'Auto',tv:'regular TV',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
 }
-setInterval(() => { if (Date.now()-lastSeen > 90000) { $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac, then pull down to refresh.'; } }, 5000);
+setInterval(() => { if (Date.now()-lastSeen > 90000 && Date.now() > busyUntil) { $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac, then pull down to refresh.'; } }, 5000);
 
 /* ---------- Drawing ---------- */
 const opt = (v,l,sel) => `<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
@@ -712,7 +718,7 @@ if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR 
 else {
   const es = new EventSource(`https://ntfy.sh/${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
   es.onopen = () => post({ type:'hello' });
-  setInterval(() => { if (Date.now()-lastSeen > 60000) post({ type:'hello' }); }, 30000);
+  setInterval(() => { if (Date.now()-lastSeen > 60000 && Date.now() > busyUntil) post({ type:'hello' }); }, 45000);
 }
 </script>
 </body>
