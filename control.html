@@ -397,17 +397,43 @@ const PANELS = [['winprob','Win probability chart'],['line','Betting line'],['le
 const WALL = [['scores','Live scores'],['standings','Standings'],['next','Next up countdowns'],['headlines','Headlines'],['sweat','Sweat meter'],['meme','Meme Radar']];
 
 /* ---------- Talking to the TV ---------- */
-let busyUntil = 0;
-const post = msg => fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(Object.assign({ from:'phone' }, msg)) })
-  .then(r => { if (r.status === 429) { busyUntil = Date.now() + 120000; $('st').textContent = 'The free relay is busy (too many messages from your Wi-Fi). Wait a couple of minutes, then pull down to refresh.'; } return r; })
-  .catch(() => {});
+/* The free relay (ntfy.sh) allows about 60 messages in a burst, then one every 10 seconds, shared by every device on your Wi-Fi.
+   So messages wait in a line and go out one at a time. When the relay says "slow down" (HTTP 429) they are kept, not lost,
+   and sent by themselves when it is ready again. No pulling down to refresh. */
+let busyUntil = 0, backoff = 15000, sending = false;
+const outbox = [];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function post(msg){
+  msg = Object.assign({ from:'phone' }, msg);
+  /* Tapping the same setting again replaces the older unsent tap, and only one "hello" waits at a time */
+  if (msg.type==='set') { const i = outbox.findIndex(m => m.type==='set' && m.path===msg.path); if (i >= 0) outbox.splice(i, 1); }
+  if (msg.type==='hello' && outbox.some(m => m.type==='hello')) return Promise.resolve();
+  outbox.push(msg); pump(); return Promise.resolve();
+}
+async function pump(){
+  if (sending) return; sending = true;
+  while (outbox.length) {
+    if (Date.now() < busyUntil) { showBusy(); await sleep(1000); continue; }
+    let r = null; try { r = await fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(outbox[0]) }); } catch(e) {}
+    if (r && r.status === 429) { const ra = +r.headers.get('Retry-After'); busyUntil = Date.now() + (ra > 0 ? ra*1000 + 500 : backoff); backoff = Math.min(backoff*2, 120000); showBusy(); continue; }
+    outbox.shift(); backoff = 15000;
+    if (r && r.ok && $('st').dataset.busy) { delete $('st').dataset.busy; $('st').textContent = lastSeen ? 'Connected' : 'Connecting to the TV…'; }
+    await sleep(400);
+  }
+  sending = false;
+}
+function showBusy(){
+  const s = Math.max(1, Math.ceil((busyUntil - Date.now())/1000)), n = outbox.length;
+  $('st').dataset.busy = 1;
+  $('st').textContent = `Relay is busy, so things are paused for ${s}s. ` + (n ? `${n} tap${n>1?'s are':' is'} saved and will send by themselves.` : 'It reconnects by itself.');
+}
 const toast = t => { const el=$('toast'); el.textContent=t; el.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.opacity=0,900); };
 /* Never send changes before the TV has sent its settings: otherwise an empty list on the phone could replace your real teams */
 const set = (path, value) => { if (!lastSeen) { toast('Not connected to the TV yet'); return; } post({ type:'set', path, value }); setLocal(path, value); toast('Sent to TV'); };
 function getPath(path){ return path.split('.').reduce((o,k)=>o==null?o:o[k], S); }
 function setLocal(path, value){ const p = path.split('.'); let o = S; for (let i=0;i<p.length-1;i++){ o[p[i]] = o[p[i]] ?? {}; o = o[p[i]]; } o[p[p.length-1]] = value; }
 function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (!m || m.from!=='tv') return;
-  lastSeen = Date.now(); $('dot').className='dot on';
+  lastSeen = Date.now(); $('dot').className='dot on'; if (Date.now() >= busyUntil) delete $('st').dataset.busy;
   if (m.type==='section') { Object.assign(S, m.data); drawAll(); }
   if (m.type==='sections') { (m.list||[]).forEach(x => Object.assign(S, x.data)); drawAll();
     if (m.status) handle(JSON.stringify(Object.assign({ from:'tv', type:'status' }, m.status))); }
@@ -425,9 +451,9 @@ function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if
   if (m.type==='photoError') $('phNote').textContent = "The TV couldn't save it (" + m.why + "). Try again, or use a smaller picture.";
   if (m.type==='adv' && m.key===$('advKey').value) { $('advText').value = JSON.stringify(m.value, null, 2); $('advNote').textContent = 'Loaded. Edit, then Save to TV.'; }
   if (m.type==='ok' && m.path===$('advKey').value) $('advNote').textContent = '✓ Saved. The TV refreshes.';
-  if (m.type==='status') $('st').textContent = `Connected · TV is on ${({auto:'Auto',tv:'regular TV',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
+  if (m.type==='status' && Date.now() >= busyUntil) $('st').textContent = `Connected · TV is on ${({auto:'Auto',tv:'regular TV',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
 }
-setInterval(() => { if (Date.now()-lastSeen > 90000 && Date.now() > busyUntil) { $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac, then pull down to refresh.'; } }, 5000);
+setInterval(() => { if (Date.now() < busyUntil) showBusy(); else if (Date.now()-lastSeen > 90000) { delete $('st').dataset.busy; $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac. This page keeps trying by itself.'; } }, 5000);
 
 /* ---------- Drawing ---------- */
 const opt = (v,l,sel) => `<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
@@ -618,6 +644,7 @@ $('phFile').onchange = async e => {
     $('phNote').textContent = `Sending (${Math.round(blob.size/1024)} KB)…`;
     const r = await fetch(`https://ntfy.sh/${topic}`, { method:'PUT', body:blob,
       headers:{ 'X-Filename': `${kind}-${slug||'pic'}.${ext}`, 'X-Message': JSON.stringify({ from:'phone', type:'photo', kind, slug }) } });
+    if (r.status === 429) { $('phNote').textContent = 'The relay is busy right now. Try the photo again in a couple of minutes.'; return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     $('phNote').textContent = 'Sent. Waiting for the TV to save it…';
   } catch(x) { $('phNote').textContent = "Couldn't send it (" + (x.message||x) + '). Check your connection and try again.'; }
@@ -716,8 +743,15 @@ $('btnResetAll').onclick = () => { if (confirm('Reset ALL Man Cave TV settings t
 /* ---------- Start ---------- */
 if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
 else {
-  const es = new EventSource(`https://ntfy.sh/${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
-  es.onopen = () => post({ type:'hello' });
+  /* Listen to the TV. If the relay turns the listener away (busy), the browser gives up for good, so reopen it ourselves after the wait. */
+  let es = null;
+  const listen = () => { if (es) es.close();
+    es = new EventSource(`https://ntfy.sh/${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
+    es.onopen = () => { if (Date.now()-lastSeen > 30000) post({ type:'hello' }); };
+    es.onerror = () => { if (es.readyState === 2) { if (Date.now() >= busyUntil) busyUntil = Date.now() + backoff; setTimeout(listen, Math.max(busyUntil - Date.now(), 0) + 1000); } };
+  };
+  listen();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && es && es.readyState === 2 && Date.now() >= busyUntil) listen(); });
   setInterval(() => { if (Date.now()-lastSeen > 60000 && Date.now() > busyUntil) post({ type:'hello' }); }, 45000);
 }
 </script>
