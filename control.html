@@ -38,6 +38,11 @@
   .game{display:flex;align-items:center;gap:10px;padding:10px;border:1.5px solid #23272E;border-radius:12px;margin-top:8px;cursor:pointer}
   .game.sel{border-color:var(--gold);background:#1a1710}
   .game img{width:26px;height:26px;object-fit:contain}
+  #pad{position:relative;aspect-ratio:16/9;border-radius:12px;background:#171B21;border:1.5px solid #2A2F37;touch-action:manipulation;display:flex;align-items:center;justify-content:center;color:#5B636E;font-size:14px;user-select:none;-webkit-user-select:none;overflow:hidden}
+  #pad .hole{position:absolute;left:18.5%;top:24.6%;width:59.8%;height:67.6%;border:1px dashed #3A404A;border-radius:6px}
+  #pad .dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--gold);opacity:0;transition:opacity .6s}
+  .dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:10px auto 0}
+  .dpad button{min-height:58px;font-size:20px}
   .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .thumbs span{display:inline-flex;align-items:center;gap:6px;background:#171B21;border:1px solid #2A2F37;border-radius:999px;padding:6px 6px 6px 12px;font-size:14px}
   .thumbs button{min-height:30px;padding:2px 10px;font-size:13px}
@@ -73,6 +78,30 @@
       <p class="muted" style="margin:10px 0 0"><b>Watch</b> switches the stats to that team and opens the streaming site in the middle window. Then click the game and press play on the Mac; it fills the window by itself.
         <b>Stats only</b> leaves the stream window alone.</p>
     </div>
+    <div class="card"><h2>Open a streaming app</h2>
+      <p class="muted" style="margin-top:0">Opens it in the middle window on the TV. The stats stay as they are.</p>
+      <div class="grid" id="openSvc">
+        <button class="gold" data-open="youtubetv" style="grid-column:span 2">YouTube TV</button>
+        <button data-open="nba">NBA.com / Thunder+</button><button data-open="espn">ESPN</button>
+        <button data-open="paramount">Paramount+</button><button data-open="peacock">Peacock</button>
+        <button data-open="prime">Prime Video</button><button data-open="netflix">Netflix</button>
+        <button data-open="max">HBO Max</button><button data-open="fox">FOX</button>
+      </div>
+    </div>
+    <div class="card"><h2>Mac power</h2>
+      <div class="grid">
+        <button class="gold" data-power="start">▶ Start Man Cave TV</button><button data-power="wake">☀️ Wake screen</button>
+        <button data-power="screenoff">🌙 Screen off</button><button data-power="stop">⏹ Close Man Cave TV</button>
+        <button data-power="sleep" style="grid-column:span 2">💤 Put the Mac to sleep</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0"><b>Screen off</b> keeps the Mac ready, so Wake and Start work any time. After <b>Put the Mac to sleep</b>, the phone can't wake it again; it wakes by itself before your next game (Automatic game nights).</p>
+    </div>
+    <div class="card"><h2>Spoiler delay</h2>
+      <p class="muted" style="margin-top:0">Keeps the stats in step with your stream. Tap the big button the moment you <b>see a score change on your stream</b>.</p>
+      <button class="gold" id="btnSync" style="width:100%">⏱ Score just changed on my stream</button>
+      <div class="row" style="margin-top:10px"><button id="dMinus">−5 sec</button><div class="grow" style="text-align:center"><b id="dNow" style="font-size:22px">–</b><div class="muted">current delay</div></div><button id="dPlus">+5 sec</button></div>
+      <p class="muted" id="dNote" aria-live="polite"></p>
+    </div>
     <div class="card"><h2>Watch any game</h2>
       <p class="muted" style="margin-top:0">Every game today, not just your teams. Tap one, then Watch.</p>
       <select id="anySport"><option value="nba">NBA</option><option value="nfl">NFL</option><option value="cfb">College football</option><option value="cbb">College basketball</option>
@@ -98,9 +127,43 @@
       <select id="addSport"></select>
       <div class="row" style="margin-top:8px"><input id="addName" placeholder="Chiefs, Lakers, Texas, Real Madrid…"><button class="sm" id="btnFind" style="flex:0 0 auto">Find</button></div>
       <div class="chips" id="found"></div>
+      <div class="lbl">Prime-time NFL (any teams)</div>
+      <div class="chips" id="prime"><button class="sm" data-pt="0">+ Thursday Night</button><button class="sm" data-pt="1">+ Monday Night</button><button class="sm" data-pt="2">+ Sunday Night</button></div>
       <div class="tog"><span>Include UFC in Auto mode</span><input type="checkbox" data-path="ufcInAuto"></div>
       <div class="lbl">When none of my teams are playing</div>
       <select data-path="idle.screen"><option value="wall">Sports bar wall</option><option value="espn">ESPN live scores</option></select>
+      <div class="lbl">ESPN page (if ESPN)</div>
+      <select data-path="idle.espn"><option value="https://www.espn.com/">ESPN home (all top scores)</option><option value="https://www.espn.com/nfl/scoreboard">NFL scoreboard</option>
+        <option value="https://www.espn.com/nba/scoreboard">NBA scoreboard</option><option value="https://www.espn.com/college-football/scoreboard">College football scoreboard</option>
+        <option value="https://www.espn.com/mens-college-basketball/scoreboard">College basketball scoreboard</option><option value="https://www.espn.com/soccer/scoreboard">Soccer scoreboard</option>
+        <option value="https://www.espn.com/mma/schedule">UFC / MMA schedule</option></select>
+    </div>
+    <div class="card"><h2>Events &amp; countdowns</h2>
+      <p class="muted" style="margin-top:0">Anything you're counting down to. Shows on the sports bar wall.</p>
+      <div id="evList"></div>
+      <div class="lbl">Name</div><input id="eName" placeholder="Super Bowl party">
+      <div class="lbl">Date &amp; time</div><input id="eDate" type="datetime-local">
+      <button id="eAdd" style="width:100%;margin-top:10px">Add event</button>
+    </div>
+    <div class="card"><h2>Sweat meter</h2>
+      <p class="muted" style="margin-top:0">Bets or Kalshi paper picks to track live.</p>
+      <div id="betList"></div>
+      <div class="lbl">Label</div><input id="bLabel" placeholder="Steelers -3.5">
+      <div class="grid"><div><div class="lbl">Sport</div><select id="bSport"></select></div><div><div class="lbl">Team</div><input id="bTeam" placeholder="PIT"></div></div>
+      <div class="grid"><div><div class="lbl">Bet</div><select id="bKind"><option value="win">To win</option><option value="spread">Spread</option><option value="over">Over</option><option value="under">Under</option></select></div>
+        <div><div class="lbl">Line</div><input id="bLine" placeholder="-3.5 or 44.5"></div></div>
+      <div class="lbl">Stake / note</div><input id="bStake" placeholder="$20 · 40¢ x 10">
+      <button id="bAdd" style="width:100%;margin-top:10px">Add</button>
+    </div>
+    <div class="card"><h2>Pick'em</h2>
+      <p class="muted" style="margin-top:0">Tap your winner for each game this week.</p>
+      <button id="pLoad" style="width:100%">Load this week's NFL games</button>
+      <div id="pGames"></div>
+      <div class="lbl">Monday night tiebreaker (total points)</div><input id="pTie" type="number" min="0" inputmode="numeric">
+      <h2 style="margin-top:18px">Pool standings</h2>
+      <div id="stList"></div>
+      <div class="grid"><div><div class="lbl">Name</div><input id="sName"></div><div><div class="lbl">Wins</div><input id="sWins" type="number" min="0" inputmode="numeric"></div></div>
+      <button id="sAdd" style="width:100%;margin-top:10px">Add</button>
     </div>
   </section>
 
@@ -123,15 +186,21 @@
         <button data-theme="personal">My Man Cave</button><button data-theme="thunder">Thunder Night</button>
         <button data-theme="steelers">Steel City</button><button data-theme="sooners">Boomer Sooner</button>
         <button data-theme="bayern">Bayern Red</button><button data-theme="stadium">Stadium Night</button>
-        <button data-theme="kneipe" style="grid-column:span 2">Deutsche Kneipe</button>
-      </div></div>
+        <button data-theme="tnf">Thursday Night Lights</button><button data-theme="mnf">Monday Night</button>
+        <button data-theme="snf">Sunday Night</button>
+        <button data-theme="kneipe">Deutsche Kneipe</button>
+      </div>
+      <div class="tog"><span>Prime-time look during Thursday, Monday and Sunday night games</span><input type="checkbox" data-path="primeLook"></div></div>
     <div class="card"><h2>Look</h2>
       <div class="lbl">Brand name</div><input data-path="look.brand" maxlength="24">
       <div class="lbl">Bar wall title</div><input data-path="look.wallTitle" maxlength="24">
       <div class="grid"><div><div class="lbl">Main color</div><input type="color" data-path="look.accent"></div><div><div class="lbl">Background</div><input type="color" data-path="look.bg"></div></div>
       <div class="grid"><div><div class="lbl">Text color</div><input type="color" data-path="look.text"></div><div><div class="lbl">Bar wall title</div><input type="color" data-path="look.wallTitleColor"></div></div>
       <div class="lbl">Headline font</div><select data-path="look.font"></select>
+      <div class="lbl">Bar wall title font</div><select data-path="look.titleFont" id="titleFont"></select>
       <div class="lbl">Bar wall language</div><select data-path="look.lang"><option value="en">English</option><option value="de">Deutsch</option></select>
+      <div class="lbl">Custom style (advanced)</div><textarea id="lkCss" style="min-height:90px" spellcheck="false" placeholder=".box{border-radius:0}"></textarea>
+      <div class="row" style="margin-top:8px"><button id="lkCssSave">Save style</button><button id="lkReset">Reset look</button></div>
     </div>
     <div class="card"><h2>Game border</h2>
       <p class="muted" style="margin-top:0">The picture behind the stats around your game.</p>
@@ -146,7 +215,9 @@
       <div class="lbl">Team for "Team colors"</div><select data-path="wallOpts.bgTeam" data-num id="bgTeam"></select>
       <div class="lbl">Darkness</div><input type="range" min="0" max="95" step="5" data-path="wallOpts.bgDim" data-num>
       <div class="lbl">Seconds per slide</div><input type="number" min="5" max="120" step="5" data-path="wallOpts.slideSecs" data-num>
+      <div class="tog"><span>Change picture with each slide</span><input type="checkbox" data-path="wallOpts.bgRotate"></div>
       <div id="wallToggles"></div>
+      <button id="wlOnly" style="width:100%;margin-top:10px">Live scores and standings only</button>
     </div>
   </section>
 
@@ -159,19 +230,74 @@
       <select data-path="soundMode"><option value="broadcast">Broadcast crowd only (turn the game up)</option><option value="arena">Add arena crowd sounds</option></select>
       <div class="tog"><span>Sound on</span><input type="checkbox" data-path="sounds"></div>
       <div class="lbl">Boost on big moments</div><input type="range" min="5" max="50" step="5" data-path="boost.amount" data-num>
+      <div class="lbl">Boost seconds</div><input type="number" min="3" max="20" step="1" data-path="boost.secs" data-num>
+      <button id="bstTry" style="width:100%;margin-top:10px">Try the boost on the TV</button>
+      <div class="lbl">Test arena sounds</div><div class="chips" id="sndTest"></div>
       <div class="lbl">Volume</div><input type="range" min="10" max="100" step="5" data-path="volume" data-num>
     </div>
   </section>
+  <section class="tab" id="t-remote">
+    <div class="card"><h2>Playback</h2>
+      <div class="grid">
+        <button class="gold" data-rem="clickplay" style="grid-column:span 2">▶ Press play for me</button>
+        <button data-rem="back">⏪ 10 sec</button><button data-rem="fwd">10 sec ⏩</button>
+        <button data-rem="playpause">⏯ Play / pause</button><button data-rem="live">🔴 Jump to live</button>
+        <button data-rem="vmute">🔇 Mute the game</button><button id="remFill">⛶ Fill window</button>
+      </div>
+      <div class="lbl">Mac volume</div>
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr"><button data-vol="-10">🔉 −</button><button data-rem="mute">Mute</button><button data-vol="10">🔊 +</button></div>
+      <p class="muted" id="remNote" aria-live="polite"></p>
+    </div>
+    <div class="card"><h2>Tap on the TV</h2>
+      <p class="muted" style="margin-top:0">This box is your TV. Tap where you'd click (for example a game tile or the play button) and the Mac clicks there. The dashed box is the game window.</p>
+      <div id="pad"><div class="hole"></div><span>Tap to click there</span><div class="dot" id="padDot"></div></div>
+      <div class="tog" style="border:0"><span>Double-click</span><input type="checkbox" id="dbl"></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr"><button data-rem="click">Click again</button><button id="scrUp">Scroll ↑</button><button id="scrDn2">Scroll ↓</button></div>
+      <div class="grid" style="margin-top:10px;grid-template-columns:1fr 1fr"><button data-key="esc">Esc (exit fullscreen)</button><button data-key="f">Mac fullscreen</button></div>
+    </div>
+    <div class="card"><h2>Arrows &amp; keyboard</h2>
+      <div class="dpad">
+        <span></span><button data-key="up" aria-label="Up">▲</button><span></span>
+        <button data-key="left" aria-label="Left">◀</button><button data-key="enter" class="gold">OK</button><button data-key="right" aria-label="Right">▶</button>
+        <span></span><button data-key="down" aria-label="Down">▼</button><span></span>
+      </div>
+      <div class="grid" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr"><button data-key="space">Space</button><button data-key="tab">Tab</button><button data-key="delete">⌫</button></div>
+      <div class="lbl">Type on the Mac (search a team or game)</div>
+      <div class="row"><input id="typeIn" placeholder="Thunder" autocapitalize="off" autocomplete="off"><button class="sm" id="typeGo" style="flex:0 0 auto">Send</button></div>
+      <p class="muted">Don't type passwords here: messages go through a free public relay.</p>
+    </div>
+  </section>
+
   <section class="tab" id="t-gamer">
     <div class="card"><h2>Gamer mode</h2>
       <button class="gold" id="btnGamer" style="width:100%">🎮 Start gamer mode on the TV</button>
       <p class="muted">If Chrome asks about the camera on the Mac, click Allow once (that's the capture card).</p>
+      <div class="lbl">What's he playing?</div>
+      <div class="grid" id="gGames"><button data-game="fortnite">Fortnite</button><button data-game="rocket">Rocket League</button><button data-game="roblox">Roblox</button><button data-game="minecraft">Minecraft</button></div>
+      <div class="tog"><span>Switch by itself (looks at the picture)</span><input type="checkbox" data-path="gamer.autoGame"></div>
+      <div class="tog"><span>Low lag mode (720p, less delay)</span><input type="checkbox" data-path="gamer.lowLag"></div>
+      <div class="lbl">Xbox Live key for exact switching (free at xbl.io)</div><input data-path="gamer.xblKey" placeholder="Paste the key" autocomplete="off" autocapitalize="off">
       <div class="lbl">Gamer tag</div><input data-path="gamer.tag" maxlength="16">
       <div class="lbl">Game on the banner</div><input data-path="gamer.game" maxlength="24" placeholder="Fortnite, Roblox, Rocket League…">
+      <div class="lbl">Fortnite name (for automatic stats)</div><input data-path="gamer.epicName" placeholder="His Xbox gamertag or Epic name" autocapitalize="off">
+      <div class="lbl">Account</div><select data-path="gamer.epicType"><option value="xbl">Xbox</option><option value="epic">Epic</option><option value="psn">PlayStation</option></select>
+      <div class="lbl">Fortnite API key (free at dash.fortnite-api.com)</div><input data-path="gamer.apiKey" placeholder="Paste the key" autocomplete="off" autocapitalize="off">
       <div class="lbl">Game style</div><select data-path="gamer.theme"><option value="br">Battle royale (Fortnite)</option><option value="blocks">Block worlds (Roblox)</option><option value="cars">Car soccer (Rocket League)</option></select>
       <div class="lbl">Game time per day (minutes, 0 = no limit)</div><input type="number" min="0" step="5" data-path="gamer.minutes" data-num>
+      <div class="lbl">His team color in car soccer</div><select data-path="gamer.carsTeam"><option value="blue">Blue</option><option value="orange">Orange</option></select>
+      <div class="lbl">Capture card</div><select id="gDev"><option value="">Pick automatically</option></select>
+      <button class="sm" id="gFind" style="margin-top:8px">Find capture cards</button>
       <div class="lbl">Tournament players (one per line, up to 8)</div><textarea id="gBracket" style="min-height:110px;font-family:Inter,sans-serif;font-size:16px"></textarea>
       <button id="btnBracket" style="width:100%;margin-top:8px">Save players</button>
+      <div class="row" style="margin-top:10px"><button id="gNewT">New tournament</button><button id="gResetXP">Reset XP &amp; badges</button></div>
+    </div>
+    <div class="card"><h2>Match</h2>
+      <div class="grid">
+        <button class="gold" data-gact="elim" style="grid-column:span 2;min-height:64px;font-size:20px">💥 +1 Elimination</button>
+        <button data-gact="unelim">−1 (oops)</button><button data-gact="match">🎯 New match</button>
+        <button data-gact="victory">🏆 Victory</button><button data-gact="lost">GG (lost)</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Works while gamer mode is on the TV. With his Fortnite name and API key above, wins and eliminations also come in by themselves after each match.</p>
     </div>
     <div class="card"><h2>Gamer remote</h2>
       <p class="muted" style="margin-top:0">Add time, pause, celebrate wins and run polls while he plays.</p>
@@ -200,6 +326,13 @@
   </section>
 
   <section class="tab" id="t-more">
+    <div class="card"><h2>Automatic game nights</h2>
+      <div class="tog"><span>Start Man Cave TV before my teams' games</span><input type="checkbox" data-path="autostart.on"></div>
+      <div class="lbl">Minutes before the start</div><input type="number" min="5" max="60" step="5" data-path="autostart.minutes" data-num>
+      <div class="tog"><span>Wake the Mac up for it</span><input type="checkbox" data-path="autostart.wake"></div>
+      <div class="tog"><span>Put the Mac back to sleep after the game</span><input type="checkbox" data-path="autostart.sleepAfter"></div>
+      <p class="muted">Keep the Mac plugged in and connected to the TV. The first time, the Mac asks for its password once to set up the wake-up helper.</p>
+    </div>
     <div class="card"><h2>Odds &amp; Ends posts</h2>
       <p class="muted" style="margin-top:0">Big moments post to your Discord. Have your bot create the webhook, then paste its link.</p>
       <div class="lbl">Webhook link</div><input data-path="discord.webhook" placeholder="https://discord.com/api/webhooks/…">
@@ -207,11 +340,19 @@
       <div class="tog"><span>Goals</span><input type="checkbox" data-path="discord.goals"></div>
       <div class="tog"><span>Knockouts &amp; submissions</span><input type="checkbox" data-path="discord.knockouts"></div>
       <div class="tog"><span>Wins</span><input type="checkbox" data-path="discord.wins"></div>
+      <button id="dTest" style="width:100%;margin-top:10px">Send a test post</button><p class="muted" id="dMsg"></p>
     </div>
     <div class="card"><h2>Feeds</h2>
       <div class="lbl">Meme Radar signals (JSON link)</div><input data-path="feeds.memeRadar" placeholder="https://raw.githubusercontent.com/…/meme-radar.json">
       <div class="lbl">Kalshi picks (JSON link)</div><input data-path="feeds.kalshi" placeholder="https://raw.githubusercontent.com/…/kalshi.json">
       <div class="lbl">Phone page address</div><input data-path="phoneURL" placeholder="Paste your phone page link here">
+    </div>
+    <div class="card"><h2>Preview &amp; backup</h2>
+      <button id="btnDemo" style="width:100%">Preview intros &amp; celebrations on the TV</button>
+      <div class="row" style="margin-top:10px"><button id="btnBackup">Save a backup</button><button id="btnRestore" onclick="document.getElementById('restoreFile').click()">Restore</button></div>
+      <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+      <button id="btnResetAll" style="width:100%;margin-top:10px;border-color:#5a2222;color:#ff8a8a">Reset everything</button>
+      <p class="muted" id="bkNote">Your photos and the phone connection stay when you reset.</p>
     </div>
     <div class="card"><h2>Everything else</h2>
       <p class="muted" style="margin-top:0">Edit any other setting directly: events, bets, pick'em and more. Load it, change it, save.</p>
@@ -225,6 +366,7 @@
 </main>
 <nav>
   <button class="on" data-tab="now"><b>▶</b>Now</button>
+  <button data-tab="remote"><b>🎛</b>Remote</button>
   <button data-tab="teams"><b>★</b>Teams</button>
   <button data-tab="celebs"><b>✦</b>Celebrate</button>
   <button data-tab="look"><b>◐</b>Look</button>
@@ -263,6 +405,15 @@ function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if
   lastSeen = Date.now(); $('dot').className='dot on';
   if (m.type==='section') { Object.assign(S, m.data); drawAll(); }
   if (m.type==='watching') toast('Opening ' + m.service + ' on the TV');
+  if (m.type==='powerok' && String(m.what).startsWith('remote:')) { const r = m.what.slice(7);
+    $('remNote').textContent = /not allowed|assistive|1002|-1743|-25211/i.test(r) ? "The Mac needs one permission for this: see the note in READ ME FIRST (Accessibility)." :
+      r==='none' ? 'No video found in the stream window. Open the game first.' : /error|javascript/i.test(r) ? 'Turn on "Allow JavaScript from Apple Events" in the stream browser (Developer settings).' : ''; return; }
+  if (m.type==='powerok') toast({ wake:'Screen is on', start:'Starting Man Cave TV…', screenoff:'Screen off', stop:'Closed', sleep:'Mac is going to sleep' }[m.what] || 'Done');
+  if (m.type==='delay') { if (m.now!=null) $('dNow').textContent = m.now + ' sec'; $('dNote').textContent = m.ok ? `✓ Delay set to ${m.secs} seconds. The stats now match your stream.` : (m.why||''); }
+  if (m.type==='status' && m.delay!=null) $('dNow').textContent = m.delay + ' sec';
+  if (m.type==='cams') { $('gDev').innerHTML = opt('', 'Pick automatically') + (m.cams||[]).map(c=>opt(c.id, c.label, c.id===(S.gamer||{}).deviceId)).join(''); toast((m.cams||[]).length + ' found'); }
+  if (m.type==='backup') takeBackup(m);
+  if (m.type==='ok' && m.path==='restore') $('bkNote').textContent = '✓ Restored. The TV refreshes.';
   if (m.type==='photoSaved') { $('phNote').textContent = '✓ Saved on the TV.'; toast('Photo saved'); }
   if (m.type==='photoError') $('phNote').textContent = "The TV couldn't save it (" + m.why + "). Try again, or use a smaller picture.";
   if (m.type==='adv' && m.key===$('advKey').value) { $('advText').value = JSON.stringify(m.value, null, 2); $('advNote').textContent = 'Loaded. Edit, then Save to TV.'; }
@@ -275,7 +426,7 @@ setInterval(() => { if (Date.now()-lastSeen > 90000) { $('dot').className='dot';
 const opt = (v,l,sel) => `<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
 function drawAll(){
   const favs = S.favorites||[];
-  try { drawGamer(); drawPhotos(); if (!$('phTeam').options.length) { phDraw(); phRoster(); } } catch(e) {}
+  try { drawLists(); if (document.activeElement !== $('lkCss')) $('lkCss').value = (S.look||{}).css || ''; drawGamer(); drawPhotos(); if (!$('phTeam').options.length) { phDraw(); phRoster(); } } catch(e) {}
   $('favs').innerHTML = favs.map((f,i)=>`<div class="item">${f.logo?`<img src="${esc(f.logo)}" alt="">`:''}<div class="grow"><b>${esc(f.label||f.team)}</b><div class="muted">${esc((SPORTS[f.sport]||[f.sport])[0])}</div></div>
     <button class="sm" data-up="${i}" aria-label="Move up">↑</button><button class="sm" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No teams yet</p>';
   const teamOpts = favs.map(f=>opt(f.label||f.team, f.label||f.team)).join('');
@@ -333,6 +484,11 @@ $('btnFind').onclick = async () => {
      label:t.shortDisplayName||t.displayName, logo:(t.logos||[])[0]?.href||'', color:t.color||'', altColor:t.alternateColor||'' }))}'>+ ${esc(t.displayName)}</button>`).join('')
     || '<span class="muted">No match. Try another spelling.</span>';
 };
+const PRIME = [{ sport:'nfl', team:'@TNF', label:'Thursday Night Football', logo:'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png', color:'013369', altColor:'D50A0A' },
+  { sport:'nfl', team:'@MNF', label:'Monday Night Football', logo:'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png', color:'013369', altColor:'D50A0A' },
+  { sport:'nfl', team:'@SNF', label:'Sunday Night Football', logo:'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png', color:'013369', altColor:'D50A0A' }];
+$('prime').onclick = e => { const b = e.target.closest('[data-pt]'); if (!b) return; const f = PRIME[+b.dataset.pt];
+  if ((S.favorites||[]).some(x => x.team === f.team)) { toast('Already added'); return; } set('favorites', (S.favorites||[]).concat([f])); drawAll(); };
 $('found').onclick = e => { const b = e.target.closest('[data-add]'); if (!b) return;
   set('favorites', (S.favorites||[]).concat([JSON.parse(b.dataset.add)])); $('found').innerHTML=''; $('addName').value=''; drawAll(); };
 
@@ -364,8 +520,36 @@ $('btnAnyWatch').onclick = () => {
   const team = sp==='soccer' ? (home.team?.displayName||'') : (home.team?.abbreviation||'');
   post({ type:'cmd', cmd:'watch', sport:sp, team, service:$('anySvc').value, delay:$('anyDelay').value }); toast('Opening the game on the TV…'); };
 
+$('openSvc').onclick = e => { const b = e.target.closest('[data-open]'); if (!b) return; post({ type:'cmd', cmd:'open', service:b.dataset.open }); toast('Opening on the TV…'); };
+
+/* ---------- Super remote (handled by the helper on the Mac) ---------- */
+const rem = o => post(Object.assign({ type:'remote' }, o));
+document.querySelectorAll('[data-rem]').forEach(b => b.onclick = () => { rem({ what:b.dataset.rem }); toast('Sent'); });
+document.querySelectorAll('[data-vol]').forEach(b => b.onclick = () => { rem({ what:'vol', by:+b.dataset.vol }); toast('Volume ' + (+b.dataset.vol>0?'up':'down')); });
+document.querySelectorAll('[data-key]').forEach(b => b.onclick = () => rem({ what:'key', key:b.dataset.key }));
+$('remFill').onclick = () => { post({ type:'cmd', cmd:'fill' }); toast('Filling the window'); };
+$('scrUp').onclick = () => rem({ what:'scroll', dy:10 }); $('scrDn2').onclick = () => rem({ what:'scroll', dy:-10 });
+$('typeGo').onclick = () => { const t = $('typeIn').value; if (!t) return; rem({ what:'type', text:t }); $('typeIn').value = ''; toast('Typed on the Mac'); };
+/* One tap = one message (the free relay allows only a few messages per second, so no live mouse dragging) */
+$('pad').addEventListener('click', e => { const r = $('pad').getBoundingClientRect(), fx = (e.clientX-r.left)/r.width, fy = (e.clientY-r.top)/r.height;
+  rem({ what:'tap', fx:+fx.toFixed(4), fy:+fy.toFixed(4), double:$('dbl').checked });
+  const d = $('padDot'); d.style.left = (fx*100)+'%'; d.style.top = (fy*100)+'%'; d.style.transition = 'none'; d.style.opacity = 1;
+  setTimeout(() => { d.style.transition = 'opacity .6s'; d.style.opacity = 0; }, 50); toast('Click sent'); });
+
+/* ---------- Mac power (handled by the small helper on the Mac, so it works even when Man Cave TV is closed) ---------- */
+document.querySelectorAll('[data-power]').forEach(b => b.onclick = () => {
+  const w = b.dataset.power; if (w==='sleep' && !confirm('Put the Mac to sleep? Your phone can\'t wake it back up.')) return;
+  post({ type:'power', what:w }); toast('Sent'); });
+
+/* ---------- Spoiler delay ---------- */
+$('btnSync').onclick = () => { post({ type:'cmd', cmd:'syncDelay' }); $('dNote').textContent = 'Syncing…'; };
+$('dMinus').onclick = () => post({ type:'cmd', cmd:'nudgeDelay', by:-5 });
+$('dPlus').onclick = () => post({ type:'cmd', cmd:'nudgeDelay', by:5 });
+
 /* ---------- Gamer ---------- */
 $('btnGamer').onclick = () => { post({ type:'cmd', cmd:'mode', mode:'gamer' }); toast('Switching to gamer mode…'); };
+$('gGames').onclick = e => { const b = e.target.closest('[data-game]'); if (!b) return; post({ type:'cmd', cmd:'setGame', game:b.dataset.game }); toast('Switching to ' + b.textContent); };
+document.querySelectorAll('[data-gact]').forEach(b => b.onclick = () => { post({ type:'cmd', cmd:'gamer', action:b.dataset.gact }); toast(b.textContent.trim()); });
 $('btnBracket').onclick = () => { set('gamer.bracket', $('gBracket').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8)); };
 function drawGamer(){
   const g = S.gamer || {}; if (document.activeElement !== $('gBracket')) $('gBracket').value = (g.bracket||[]).join('\n');
@@ -410,7 +594,9 @@ async function shrink(file, kind){
   else g.drawImage(img, 0, 0, w, h);
   let alpha = false; if (fit==='contain') { const d = g.getImageData(0,0,w,h).data; for (let i=3;i<d.length;i+=4*97) if (d[i]<250) { alpha = true; break; } }
   const type = alpha ? 'image/png' : 'image/jpeg';
-  return new Promise(res => c.toBlob(b => res({ blob:b, ext: alpha?'png':'jpg' }), type, 0.82));
+  let out = await new Promise(res => c.toBlob(b => res({ blob:b, ext: alpha?'png':'jpg' }), type, 0.82));
+  if (out.blob.size > 1400000) out = await new Promise(res => c.toBlob(b => res({ blob:b, ext:'jpg' }), 'image/jpeg', 0.7)); // the relay takes files up to 1.5 MB
+  return out;
 }
 $('phFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -449,6 +635,76 @@ $('advSave').onclick = () => { let v; try { v = JSON.parse($('advText').value); 
   const body = JSON.stringify({ from:'phone', type:'setAdv', key:$('advKey').value, value:v });
   if (body.length > 3900) { $('advNote').textContent = 'Too long to send from the phone. Use Settings on the Mac for this one.'; return; }
   post({ type:'setAdv', key:$('advKey').value, value:v }); $('advNote').textContent = 'Saving…'; };
+
+/* ---------- Events, bets, pick'em ---------- */
+function drawLists(){
+  const ev = S.events||[], bets = S.bets||[], pk = S.pickem||{};
+  $('evList').innerHTML = ev.map((e,i)=>`<div class="item"><div class="grow"><b>${esc(e.name)}</b><div class="muted">${esc(new Date(e.date).toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}))}</div></div><button class="sm" data-evdel="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No events yet</p>';
+  $('betList').innerHTML = bets.map((b,i)=>`<div class="item"><div class="grow"><b>${esc(b.label)}</b><div class="muted">${esc((SPORTS[b.sport]||[b.sport])[0])} · ${esc(b.team)} · ${esc(b.kind)} ${esc(b.line||'')} ${b.stake?'· '+esc(b.stake):''}</div></div><button class="sm" data-betdel="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No bets yet</p>';
+  if (document.activeElement !== $('pTie')) $('pTie').value = pk.tiebreaker || '';
+  $('stList').innerHTML = (pk.standings||[]).map((r,i)=>`<div class="item"><div class="grow"><b>${esc(r.name)}</b></div><input type="number" inputmode="numeric" value="${esc(r.wins)}" data-w="${i}" style="width:80px" aria-label="Wins for ${esc(r.name)}"><button class="sm" data-stdel="${i}" aria-label="Remove">✕</button></div>`).join('');
+}
+$('bSport').innerHTML = Object.entries(SPORTS).map(([k,v])=>opt(k,v[0])).join('');
+$('evList').onclick = e => { const b = e.target.closest('[data-evdel]'); if (!b) return; const a = (S.events||[]).slice(); a.splice(+b.dataset.evdel,1); set('events', a); drawLists(); };
+$('eAdd').onclick = () => { if (!$('eName').value || !$('eDate').value) { toast('Add a name and a date'); return; }
+  set('events', (S.events||[]).concat([{ name:$('eName').value, date:new Date($('eDate').value).toISOString() }])); $('eName').value=''; drawLists(); };
+$('betList').onclick = e => { const b = e.target.closest('[data-betdel]'); if (!b) return; const a = (S.bets||[]).slice(); a.splice(+b.dataset.betdel,1); set('bets', a); drawLists(); };
+$('bAdd').onclick = () => { if (!$('bTeam').value) { toast('Add the team'); return; }
+  set('bets', (S.bets||[]).concat([{ label:$('bLabel').value||$('bTeam').value, sport:$('bSport').value, team:$('bTeam').value.trim(), kind:$('bKind').value, line:$('bLine').value, stake:$('bStake').value }]));
+  ['bLabel','bTeam','bLine','bStake'].forEach(id=>$(id).value=''); drawLists(); };
+const pkSave = () => set('pickem', S.pickem);
+$('pLoad').onclick = async () => { $('pGames').innerHTML = '<p class="muted">Loading…</p>';
+  try { const j = await (await fetch(`${ESPN}/football/nfl/scoreboard`)).json(); const wk = j.week?.number; S.pickem = S.pickem || { picks:[], standings:[] };
+    if (S.pickem.week !== wk) { S.pickem.week = wk; S.pickem.picks = []; pkSave(); }
+    $('pGames').innerHTML = `<p class="muted">Week ${wk||''}</p>` + (j.events||[]).map(ev => { const cs = ev.competitions[0].competitors, a = cs.find(c=>c.homeAway==='away'), h = cs.find(c=>c.homeAway==='home');
+      const cur = ((S.pickem.picks||[]).find(p=>p.eventId===ev.id)||{}).team;
+      const btn = c => `<button class="sm ${cur===c.team.abbreviation?'gold':''}" data-pev="${ev.id}" data-pteam="${c.team.abbreviation}" style="flex:1">${esc(c.team.shortDisplayName||c.team.abbreviation)}</button>`;
+      return `<div class="row" style="margin-top:8px">${btn(a)}<span class="muted">@</span>${btn(h)}</div>`; }).join('');
+  } catch(e) { $('pGames').innerHTML = '<p class="muted">Could not load games.</p>'; } };
+$('pGames').onclick = e => { const b = e.target.closest('[data-pev]'); if (!b) return;
+  S.pickem.picks = (S.pickem.picks||[]).filter(p=>p.eventId!==b.dataset.pev).concat([{ eventId:b.dataset.pev, team:b.dataset.pteam }]); pkSave();
+  b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('gold', x===b)); };
+$('pTie').onchange = e => { S.pickem = S.pickem || {}; S.pickem.tiebreaker = e.target.value; pkSave(); };
+$('stList').onchange = e => { const i = e.target.dataset.w; if (i==null) return; S.pickem.standings[+i].wins = e.target.value; pkSave(); };
+$('stList').onclick = e => { const b = e.target.closest('[data-stdel]'); if (!b) return; S.pickem.standings.splice(+b.dataset.stdel,1); pkSave(); drawLists(); };
+$('sAdd').onclick = () => { if (!$('sName').value) return; S.pickem = S.pickem || {}; S.pickem.standings = (S.pickem.standings||[]).concat([{ name:$('sName').value, wins:$('sWins').value||0 }]); pkSave(); $('sName').value=''; $('sWins').value=''; drawLists(); };
+
+/* ---------- Look extras ---------- */
+$('titleFont').innerHTML = ['', 'UnifrakturMaguntia', 'Oswald','Bebas Neue','Anton','Teko','Barlow Condensed','Black Ops One'].map(f=>opt(f, f||'Same as headline font')).join('');
+$('lkCssSave').onclick = () => set('look.css', $('lkCss').value);
+$('lkReset').onclick = () => { if (confirm('Reset colors, fonts and titles to the default look?')) { post({ type:'cmd', cmd:'resetLook' }); toast('Resetting the look…'); } };
+
+/* ---------- Screen extras ---------- */
+$('wlOnly').onclick = () => { WALL.forEach(([k]) => set('wallOpts.'+k, k==='scores'||k==='standings')); drawAll(); };
+$('bstTry').onclick = () => { post({ type:'cmd', cmd:'sound', kind:'boost' }); toast('Listen to the TV'); };
+const SND = [['touchdown','🏈 Touchdown'],['small','Field goal / run'],['buzzer','🏀 Buzzer-beater'],['goal','⚽ Goal'],['hockeygoal','🏒 Hockey goal'],['knockout','🥊 Knockout'],['win','🏆 Win'],['intro','Kickoff / walkout']];
+$('sndTest').innerHTML = SND.map(([k,l])=>`<button class="sm" data-snd="${k}">▶ ${l}</button>`).join('');
+$('sndTest').onclick = e => { const b = e.target.closest('[data-snd]'); if (b) { post({ type:'cmd', cmd:'sound', kind:b.dataset.snd }); toast('Playing on the TV'); } };
+
+/* ---------- Gamer extras ---------- */
+$('gFind').onclick = () => { post({ type:'listCams' }); toast('Asking the Mac…'); };
+$('gDev').onchange = e => set('gamer.deviceId', e.target.value);
+$('gNewT').onclick = () => { post({ type:'cmd', cmd:'gamerNewTournament' }); toast('New tournament'); };
+$('gResetXP').onclick = () => { if (confirm('Reset all XP, levels and badges?')) { post({ type:'cmd', cmd:'gamerResetXP' }); toast('Reset'); } };
+
+/* ---------- More extras ---------- */
+$('dTest').onclick = () => { const u = (S.discord||{}).webhook; if (!u) { $('dMsg').textContent = 'Paste the webhook link first.'; return; }
+  const fd = new FormData(); fd.append('payload_json', JSON.stringify({ username:'Odds & Ends · Man Cave TV', content:'📺 Man Cave TV is connected. Big moments will post here.' }));
+  fetch(u, { method:'POST', body:fd, mode:'no-cors' }).then(()=>$('dMsg').textContent='Sent. Check the channel.').catch(()=>$('dMsg').textContent='Could not send. Check the link.'); };
+$('btnDemo').onclick = () => { post({ type:'cmd', cmd:'mode', mode:'demo' }); toast('Preview on the TV'); };
+const bk = {};
+function takeBackup(m){ const b = bk[m.id] = bk[m.id] || { n:m.n, parts:[] }; b.parts[m.i] = m.part; $('bkNote').textContent = `Receiving backup… ${b.parts.filter(x=>x!=null).length}/${b.n}`;
+  if (b.parts.filter(x=>x!=null).length === b.n) { const blob = new Blob([b.parts.join('')], { type:'application/json' }); const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'mancave-backup-' + new Date().toISOString().slice(0,10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    $('bkNote').textContent = '✓ Backup saved to your phone (Files › Downloads).'; delete bk[m.id]; } }
+$('btnBackup').onclick = () => { post({ type:'getBackup' }); $('bkNote').textContent = 'Asking the TV…'; };
+$('restoreFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const txt = await f.text();
+  try { JSON.parse(txt); } catch(x) { $('bkNote').textContent = "That file isn't a Man Cave TV backup."; return; }
+  if (!confirm('Replace all Man Cave TV settings with this backup?')) return;
+  const N = 2800, n = Math.ceil(txt.length/N), id = Date.now().toString(36);
+  for (let i = 0; i < n; i++) setTimeout(() => post({ type:'restore', id, i, n, part: txt.slice(i*N,(i+1)*N) }), i*350);
+  $('bkNote').textContent = 'Sending the backup to the TV…'; };
+$('btnResetAll').onclick = () => { if (confirm('Reset ALL Man Cave TV settings to the start? (Photos and this phone connection stay.)')) { post({ type:'cmd', cmd:'resetAll' }); toast('Resetting…'); } };
 
 /* ---------- Start ---------- */
 if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
