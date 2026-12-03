@@ -55,9 +55,15 @@
         <button id="btnFill">Fill stream window</button>
         <button id="btnReload">Refresh screen</button>
       </div>
-      <div class="lbl">Show one team</div>
-      <div class="row"><select id="nowTeam"></select><button class="sm" id="btnTeam" style="flex:0 0 auto">Show</button></div>
-      <p class="muted" style="margin:10px 0 0">The stream window stays as it is. This changes the stats screen around it.</p>
+      <div class="lbl">Watch a game</div>
+      <select id="nowTeam"></select>
+      <div class="lbl">On</div>
+      <select id="nowSvc"><option value="auto">Auto (from the TV listing)</option><option value="nba">NBA.com / Thunder+</option><option value="paramount">Paramount+ (CBS, UFC)</option>
+        <option value="peacock">Peacock (NBC)</option><option value="espn">ESPN / ABC</option><option value="prime">Prime Video</option><option value="netflix">Netflix</option>
+        <option value="youtubetv">YouTube TV</option><option value="max">HBO Max (TNT)</option><option value="fox">FOX</option></select>
+      <div class="row" style="margin-top:10px"><button class="gold" id="btnWatch">▶ Watch</button><button id="btnTeam">Stats only</button></div>
+      <p class="muted" style="margin:10px 0 0"><b>Watch</b> switches the stats to that team and opens the streaming site in the middle window. Then click the game and press play on the Mac; it fills the window by itself.
+        <b>Stats only</b> leaves the stream window alone.</p>
     </div>
     <div class="card"><h2>Test a celebration</h2>
       <div class="lbl">Team</div><select id="tsTeam"></select>
@@ -175,6 +181,7 @@ function setLocal(path, value){ const p = path.split('.'); let o = S; for (let i
 function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (!m || m.from!=='tv') return;
   lastSeen = Date.now(); $('dot').className='dot on';
   if (m.type==='section') { Object.assign(S, m.data); drawAll(); }
+  if (m.type==='watching') toast('Opening ' + m.service + ' on the TV');
   if (m.type==='status') $('st').textContent = `Connected · TV is on ${({auto:'Auto',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
 }
 setInterval(() => { if (Date.now()-lastSeen > 90000) { $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac, then pull down to refresh.'; } }, 5000);
@@ -221,6 +228,8 @@ $('btnFill').onclick = () => { post({ type:'cmd', cmd:'fill' }); toast('Filling 
 $('btnReload').onclick = () => { post({ type:'cmd', cmd:'reload' }); toast('Refreshing…'); };
 $('btnTeam').onclick = () => { const f = (S.favorites||[]).find(x=>(x.label||x.team)===$('nowTeam').value); if (!f) return;
   post({ type:'cmd', cmd:'mode', mode:'team', sport:f.sport, team:f.team }); toast('Switching…'); };
+$('btnWatch').onclick = () => { const f = (S.favorites||[]).find(x=>(x.label||x.team)===$('nowTeam').value); if (!f) return;
+  post({ type:'cmd', cmd:'watch', sport:f.sport, team:f.team, service:$('nowSvc').value }); toast('Opening the game on the TV…'); };
 $('btnTest').onclick = () => { post({ type:'cmd', cmd:'test', team:$('tsTeam').value, moment:$('tsMoment').value }); toast('Playing on the TV'); };
 $('favs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const L = (S.favorites||[]).slice();
   if (b.dataset.rm) L.splice(+b.dataset.rm,1);
