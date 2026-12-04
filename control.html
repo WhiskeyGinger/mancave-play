@@ -852,7 +852,7 @@ async function drawScore(){
         wp = `<div class="wp"><i style="width:${100-h}%;background:${col(away)}"></i><i style="width:${h}%;background:${col(home)}"></i></div>
           <div class="row muted" style="justify-content:space-between;margin-top:4px"><span>${esc(away.team?.abbreviation)} ${100-h}%</span><span>Win probability</span><span>${esc(home.team?.abbreviation)} ${h}%</span></div>`; } } catch(e) {} }
   $('sb').innerHTML = `<div class="sb">${cs.map((t,i) => `${i ? '<div class="grow" style="text-align:center"><div class="muted" style="font-size:13px">' + esc(st.shortDetail||'') + '</div></div>' : ''}
-      <div style="text-align:center"><img src="${esc(t.team?.logo||'')}" alt=""><div class="tm">${esc(t.team?.abbreviation||'')}</div></div>
+      <div style="text-align:center"><img src="${esc(t.team?.logo||'')}" alt="" onerror="this.style.visibility='hidden'"><div class="tm">${esc(t.team?.abbreviation||'')}</div></div>
       <div class="sc">${st.state==='pre' ? '' : esc(t.score||'0')}</div>`).join('')}</div>${wp}`;
   $('sbCard').style.display = '';
 }
