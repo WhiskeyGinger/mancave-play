@@ -52,6 +52,8 @@
   </div>
 </main>
 <script>
+/* Opened from the Mac's home address (http://…:8765)? Then talk straight to the Mac over Wi-Fi. Otherwise use the relay. */
+const RELAY = location.protocol === 'http:' ? location.origin + '/t/' : 'https://ntfy.sh/';
 const room = (new URLSearchParams(location.search).get('room')||'').toUpperCase();
 const topic = `mancave-${room.toLowerCase()}-tv`;
 const $ = id => document.getElementById(id);
@@ -59,7 +61,7 @@ const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;'
 let name = localStorage.getItem('mancave.name') || '', state = null, picks = JSON.parse(localStorage.getItem('mancave.picks')||'{}');
 $('name').value = name; $('roomLbl').textContent = room || '—';
 
-const send = msg => fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(Object.assign({ from:'phone', name }, msg)) });
+const send = msg => fetch(`${RELAY}${topic}`, { method:'POST', body: JSON.stringify(Object.assign({ from:'phone', name }, msg)) });
 function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (m && m.from==='tv' && m.type==='state') { state = m; draw(); } }
 
 function draw(){
@@ -79,9 +81,9 @@ $('opts').onclick = e => { const b = e.target.closest('[data-o]'); if (!b || !st
 async function start(){
   $('join').classList.add('hidden'); $('game').classList.remove('hidden'); $('meName').textContent = name;
   send({ type:'join' });
-  try { const t = await (await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=30m`)).text();
+  try { const t = await (await fetch(`${RELAY}${topic}/json?poll=1&since=30m`)).text();
     t.trim().split('\n').forEach(l => { try { handle(JSON.parse(l).message); } catch(e){} }); } catch(e){}
-  const es = new EventSource(`https://ntfy.sh/${topic}/sse`);
+  const es = new EventSource(`${RELAY}${topic}/sse`);
   es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
   setInterval(draw, 1000);
 }

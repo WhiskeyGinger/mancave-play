@@ -4,11 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Man Cave TV · Control</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Man Cave">
+<meta name="theme-color" content="#07080A">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{--gold:#F5A524;--green:#2FD07A}
   body{margin:0;background:#07080A;color:#F2F4F7;font-family:Inter,system-ui,sans-serif;font-size:16px}
-  main{max-width:560px;margin:0 auto;padding:16px 14px 90px}
+  main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 14px 90px}
   .brand{font-family:Oswald,sans-serif;letter-spacing:4px;color:var(--gold);font-size:13px}
   h1{font-family:Oswald,sans-serif;font-size:30px;margin:2px 0 6px}
   h2{font-family:Oswald,sans-serif;font-size:20px;margin:0 0 10px}
@@ -49,6 +56,15 @@
   nav button.on{color:var(--gold)}
   nav b{display:block;font-size:20px;margin-bottom:2px}
   .tab{display:none}.tab.on{display:block}
+  .meter{font-size:13px;color:#8A939E;margin:-6px 0 12px}
+  .meter b{color:#F2F4F7}
+  .bar{height:6px;border-radius:3px;background:#23272E;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--green)}
+  .homebtn{display:none;box-sizing:border-box;width:100%;margin:-4px 0 12px;padding:13px;border:1.5px solid var(--green);border-radius:12px;color:var(--green);font-weight:700;text-align:center;text-decoration:none}
+  .sb{display:flex;align-items:center;gap:10px}.sb img{width:38px;height:38px;object-fit:contain}
+  .sb .sc{font-family:Oswald,sans-serif;font-size:34px;line-height:1}
+  .sb .tm{font-weight:700;font-size:14px;color:#A9B1BB}
+  .wp{height:8px;border-radius:4px;overflow:hidden;display:flex;margin-top:10px}
+  .linkrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1E2228}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--green);color:#07080A;font-weight:700;padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}
 </style>
@@ -58,8 +74,11 @@
   <div class="brand">ODDS &amp; ENDS · MAN CAVE TV</div>
   <h1>Control</h1>
   <div class="status"><span class="dot" id="dot"></span><span id="st">Connecting to the TV…</span></div>
+  <div class="meter" id="meter"></div>
+  <a id="homeBtn" class="homebtn" href="#">🏠 At home? Switch to instant mode</a>
 
   <section class="tab on" id="t-now">
+    <div class="card" id="sbCard" style="display:none"><div class="lbl" style="margin-top:0" id="sbTitle">On the TV now</div><div id="sb"></div></div>
     <div class="card"><h2>What's on</h2>
       <div class="grid">
         <button class="gold" data-mode="auto">Auto: my teams</button>
@@ -69,7 +88,7 @@
         <button id="btnFill">Fill stream window</button>
         <button id="btnReload">Refresh screen</button>
       </div>
-      <div class="lbl">Watch a game</div>
+      <div class="lbl">Watch a game <span id="tonightNote" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div>
       <select id="nowTeam"></select>
       <div class="lbl">On</div>
       <select id="nowSvc"><option value="auto">Auto (from the TV listing)</option><option value="nba">NBA.com / Thunder+</option><option value="paramount">Paramount+ (CBS, UFC)</option>
@@ -327,6 +346,24 @@
   </section>
 
   <section class="tab" id="t-more">
+    <div class="card"><h2>Put it on your Home Screen</h2>
+      <p class="muted" style="margin-top:0">Opens full-screen like an app.</p>
+      <ol class="muted" style="padding-left:20px;margin:0">
+        <li>In Safari, tap the <b>Share</b> button (square with an arrow).</li>
+        <li>Tap <b>Add to Home Screen</b>, name it, tap <b>Add</b>.</li>
+      </ol>
+      <p class="muted">Tip: add it twice. Once from the <b>home link</b> (instant, works on your Wi-Fi) and once from the <b>away link</b> (works anywhere).</p>
+      <div id="links"></div>
+    </div>
+    <div class="card"><h2>Siri shortcuts</h2>
+      <p class="muted" style="margin-top:0">Say "Hey Siri, game mode" and it happens. Set each one up once:</p>
+      <ol class="muted" style="padding-left:20px;margin:0 0 6px">
+        <li>Tap <b>Copy</b> next to one below.</li>
+        <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, search for <b>Open URLs</b> and add it.</li>
+        <li>Paste the link in, then tap the name at the top and call it what you'll say (like <b>Game mode</b>). Tap <b>Done</b>.</li>
+      </ol>
+      <div id="siri"></div>
+    </div>
     <div class="card"><h2>Automatic game nights</h2>
       <div class="tog"><span>Start Man Cave TV before my teams' games</span><input type="checkbox" data-path="autostart.on"></div>
       <div class="lbl">Minutes before the start</div><input type="number" min="5" max="60" step="5" data-path="autostart.minutes" data-num>
@@ -380,6 +417,12 @@
 <script>
 const key = (new URLSearchParams(location.search).get('key')||'').toLowerCase();
 const topic = `mancave-ctl-${key}`;
+/* Opened from the Mac's home address (http://…:8765)? Then talk straight to the Mac over Wi-Fi: instant, and it doesn't
+   use the free relay's daily allowance. From the GitHub link (works anywhere), messages go through the relay. */
+const HOME = location.protocol === 'http:';
+const RELAY = HOME ? location.origin + '/t/' : 'https://ntfy.sh/';
+const AWAY_PAGE = 'https://whiskeyginger.github.io/mancave-play/control.html';
+if (key) try { localStorage.setItem('mc.key', key); } catch(e) {}
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports';
 const $ = id => document.getElementById(id);
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -414,10 +457,11 @@ async function pump(){
   if (sending) return; sending = true;
   while (outbox.length) {
     if (Date.now() < busyUntil) { showBusy(); await sleep(1000); continue; }
-    let r = null; try { r = await fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify(outbox[0]) }); } catch(e) {}
+    let r = null; try { r = await fetch(`${RELAY}${topic}`, { method:'POST', body: JSON.stringify(outbox[0]) }); } catch(e) {}
     if (r && r.status === 429) { const ra = +r.headers.get('Retry-After'); busyUntil = Date.now() + (ra > 0 ? ra*1000 + 500 : backoff); backoff = Math.min(backoff*2, 120000); showBusy(); continue; }
     outbox.shift(); backoff = 15000;
     if (r && r.ok && $('st').dataset.busy) { delete $('st').dataset.busy; $('st').textContent = lastSeen ? 'Connected' : 'Connecting to the TV…'; }
+    if (r && r.ok) countSent();
     await sleep(400);
   }
   sending = false;
@@ -435,7 +479,7 @@ function setLocal(path, value){ const p = path.split('.'); let o = S; for (let i
 function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if (!m || m.from!=='tv') return;
   lastSeen = Date.now(); $('dot').className='dot on'; if (Date.now() >= busyUntil) delete $('st').dataset.busy;
   if (m.type==='section') { Object.assign(S, m.data); drawAll(); }
-  if (m.type==='sections') { (m.list||[]).forEach(x => Object.assign(S, x.data)); drawAll();
+  if (m.type==='sections') { (m.list||[]).forEach(x => Object.assign(S, x.data)); drawAll(); cacheFavs();
     if (m.status) handle(JSON.stringify(Object.assign({ from:'tv', type:'status' }, m.status))); }
   if (m.type==='watching') toast('Opening ' + m.service + ' on the TV');
   if (m.type==='powerok' && String(m.what).startsWith('remote:')) { const r = m.what.slice(7);
@@ -451,7 +495,8 @@ function handle(raw){ let m; try { m = JSON.parse(raw); } catch(e){ return; } if
   if (m.type==='photoError') $('phNote').textContent = "The TV couldn't save it (" + m.why + "). Try again, or use a smaller picture.";
   if (m.type==='adv' && m.key===$('advKey').value) { $('advText').value = JSON.stringify(m.value, null, 2); $('advNote').textContent = 'Loaded. Edit, then Save to TV.'; }
   if (m.type==='ok' && m.path===$('advKey').value) $('advNote').textContent = '✓ Saved. The TV refreshes.';
-  if (m.type==='status' && Date.now() >= busyUntil) $('st').textContent = `Connected · TV is on ${({auto:'Auto',tv:'regular TV',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
+  if (m.type==='status') showNow(m);
+  if (m.type==='status' && Date.now() >= busyUntil) $('st').textContent = `Connected${HOME?' · home Wi-Fi, instant':''} · TV is on ${({auto:'Auto',tv:'regular TV',wall:'the bar wall',ufc:'UFC',team:'one team',gamer:'gamer mode',demo:'the preview'})[m.mode]||m.mode}`;
 }
 setInterval(() => { if (Date.now() < busyUntil) showBusy(); else if (Date.now()-lastSeen > 90000) { delete $('st').dataset.busy; $('dot').className='dot'; $('st').textContent = 'Not connected. Start Game Mode on the Mac. This page keeps trying by itself.'; } }, 5000);
 
@@ -463,7 +508,8 @@ function drawAll(){
   $('favs').innerHTML = favs.map((f,i)=>`<div class="item">${f.logo?`<img src="${esc(f.logo)}" alt="">`:''}<div class="grow"><b>${esc(f.label||f.team)}</b><div class="muted">${esc((SPORTS[f.sport]||[f.sport])[0])}</div></div>
     <button class="sm" data-up="${i}" aria-label="Move up">↑</button><button class="sm" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No teams yet</p>';
   const teamOpts = favs.map(f=>opt(f.label||f.team, f.label||f.team)).join('');
-  if ($('tsTeam').options.length !== favs.length) { $('tsTeam').innerHTML = teamOpts; $('nowTeam').innerHTML = teamOpts; }
+  if ($('tsTeam').options.length !== favs.length) { $('tsTeam').innerHTML = teamOpts; }
+  drawTonight();
   $('bgTeam').innerHTML = favs.map((f,i)=>opt(i, f.label||f.team, (S.wallOpts?.bgTeam||0)==i)).join('');
   if (!$('moments').dataset.built) {
     $('moments').innerHTML = MOMENTS.map(([k,l,d])=>`<div class="tog" style="flex-wrap:wrap"><span style="flex:1">${l}</span><input type="checkbox" data-mo="${k}">
@@ -496,9 +542,9 @@ document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { post(
   document.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('gold', x===b)); });
 $('btnFill').onclick = () => { post({ type:'cmd', cmd:'fill' }); toast('Filling the stream window (tap again to undo)'); };
 $('btnReload').onclick = () => { post({ type:'cmd', cmd:'reload' }); toast('Refreshing…'); };
-$('btnTeam').onclick = () => { const f = (S.favorites||[]).find(x=>(x.label||x.team)===$('nowTeam').value); if (!f) return;
+$('btnTeam').onclick = () => { const f = favList().find(x=>(x.label||x.team)===$('nowTeam').value); if (!f) return;
   post({ type:'cmd', cmd:'mode', mode:'team', sport:f.sport, team:f.team }); toast('Switching…'); };
-$('btnWatch').onclick = () => { const f = (S.favorites||[]).find(x=>(x.label||x.team)===$('nowTeam').value); if (!f) return;
+$('btnWatch').onclick = () => { const f = favList().find(x=>(x.label||x.team)===$('nowTeam').value); if (!f) return;
   post({ type:'cmd', cmd:'watch', sport:f.sport, team:f.team, service:$('nowSvc').value }); toast('Opening the game on the TV…'); };
 $('btnTest').onclick = () => { post({ type:'cmd', cmd:'test', team:$('tsTeam').value, moment:$('tsMoment').value }); toast('Playing on the TV'); };
 $('favs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const L = (S.favorites||[]).slice();
@@ -642,7 +688,7 @@ $('phFile').onchange = async e => {
   try {
     const { blob, ext } = await shrink(f, kind);
     $('phNote').textContent = `Sending (${Math.round(blob.size/1024)} KB)…`;
-    const r = await fetch(`https://ntfy.sh/${topic}`, { method:'PUT', body:blob,
+    const r = await fetch(`${RELAY}${topic}`, { method:'PUT', body:blob,
       headers:{ 'X-Filename': `${kind}-${slug||'pic'}.${ext}`, 'X-Message': JSON.stringify({ from:'phone', type:'photo', kind, slug }) } });
     if (r.status === 429) { $('phNote').textContent = 'The relay is busy right now. Try the photo again in a couple of minutes.'; return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -740,17 +786,146 @@ $('restoreFile').onchange = async e => { const f = e.target.files[0]; e.target.v
   $('bkNote').textContent = 'Sending the backup to the TV…'; };
 $('btnResetAll').onclick = () => { if (confirm('Reset ALL Man Cave TV settings to the start? (Photos and this phone connection stay.)')) { post({ type:'cmd', cmd:'resetAll' }); toast('Resetting…'); } };
 
+
+/* ---------- Tonight's games, live scoreboard, relay meter, home link ---------- */
+/* Your teams are remembered on this phone, so the game list works even before the TV answers */
+const favKey = 'mc.favs.' + key;
+function favList(){ if ((S.favorites||[]).length) return S.favorites; try { return JSON.parse(localStorage.getItem(favKey)||'[]'); } catch(e) { return []; } }
+function cacheFavs(){ try { if ((S.favorites||[]).length) localStorage.setItem(favKey, JSON.stringify(S.favorites)); } catch(e) {} }
+const SB_PATHS = Object.assign({ ufc:['UFC',['mma/ufc']] }, SPORTS);
+const sbCache = {};
+async function board(sport){ const paths = (SB_PATHS[sport]||[])[1] || []; const out = [];
+  await Promise.all(paths.map(async p => { const c = sbCache[p];
+    if (c && Date.now() - c.t < 45000) { c.evs.forEach(e => out.push(e)); return; }
+    try { const j = await (await fetch(`${ESPN}/${p}/scoreboard`)).json(); const evs = (j.events||[]).map(e => Object.assign(e, { _path:p }));
+      sbCache[p] = { t:Date.now(), evs }; evs.forEach(e => out.push(e)); } catch(e) {} }));
+  return out; }
+const PRIME_DAY = { '@TNF':4, '@MNF':1, '@SNF':0 };
+function matches(ev, f){
+  if (PRIME_DAY[f.team] != null) { const d = new Date(ev.date); return d.getDay()===PRIME_DAY[f.team] && d.getHours() >= 17; }
+  const t = String(f.team||'').toLowerCase(), l = String(f.label||'').toLowerCase();
+  return (ev.competitions?.[0]?.competitors||[]).some(c => { const x = c.team||{};
+    return [x.abbreviation, x.displayName, x.shortDisplayName, x.name].filter(Boolean).some(n => { n = n.toLowerCase(); return n===t || n===l; }); }); }
+const evState = ev => ev.competitions?.[0]?.status?.type?.state || 'pre';
+const when = ev => { const st = ev.competitions?.[0]?.status?.type || {};
+  if (st.state==='in') return '🔴 LIVE · ' + (st.shortDetail||'');
+  if (st.state==='post') return 'Final';
+  return new Date(ev.date).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); };
+const vs = (ev, f) => { const cs = ev.competitions?.[0]?.competitors||[]; if (PRIME_DAY[f.team] != null) return ev.shortName||'';
+  const me = cs.find(c => matches({ competitions:[{ competitors:[c] }] }, f)), op = cs.find(c => c !== me);
+  return op ? (me && me.homeAway==='away' ? '@ ' : 'vs ') + (op.team?.abbreviation||op.team?.shortDisplayName||'') : ''; };
+let tonight = [];   // [{ f, ev }]
+async function drawTonight(){
+  const favs = favList(); if (!favs.length) { $('tonightNote').textContent = ''; return; }
+  const sports = [...new Set(favs.map(f => f.sport))]; const boards = {};
+  await Promise.all(sports.map(async sp => { boards[sp] = await board(sp); }));
+  const today = new Date().toDateString();
+  tonight = favs.map(f => ({ f, ev: (boards[f.sport]||[]).filter(e => new Date(e.date).toDateString()===today || evState(e)==='in').find(e => matches(e, f)) }));
+  const rank = x => !x.ev ? 9 : ({ in:0, pre:1, post:2 })[evState(x.ev)] ?? 3;
+  tonight.sort((a,b) => rank(a)-rank(b) || (a.ev && b.ev ? new Date(a.ev.date)-new Date(b.ev.date) : 0));
+  const sel = $('nowTeam').value;
+  $('nowTeam').innerHTML = tonight.map(({ f, ev }) => { const n = f.label||f.team;
+    return opt(n, ev ? `${n} ${vs(ev,f)} · ${when(ev)}` : `${n} · no game today`, n===sel); }).join('');
+  if (!sel && tonight[0]?.ev) $('nowTeam').value = tonight[0].f.label||tonight[0].f.team;
+  const n = tonight.filter(x => x.ev && evState(x.ev)!=='post').length;
+  $('tonightNote').textContent = n ? `· ${n} of your teams play${n===1?'s':''} today` : '';
+}
+
+/* What's on the TV: a mini scoreboard with the win probability */
+let NOW = null;
+function showNow(m){ NOW = m; drawMeter(); drawHome(); drawScore(); }
+async function drawScore(){
+  if (document.hidden) return;
+  let f = null, ev = null;
+  if (NOW && NOW.mode==='team' && NOW.sport && NOW.team) { f = { sport:NOW.sport, team:NOW.team, label:NOW.team };
+    ev = (await board(NOW.sport)).filter(e => evState(e)!=='post' || Date.now()-new Date(e.date) < 6*3600000).find(e => matches(e, f)); }
+  if (!ev) { if (!tonight.length) await drawTonight(); const x = tonight.find(t => t.ev && evState(t.ev)==='in'); if (x) { f = x.f; ev = x.ev; } }
+  if (!ev) { $('sbCard').style.display = 'none'; return; }
+  const c = ev.competitions?.[0] || {}, cs = (c.competitors||[]).slice().sort((a,b) => a.homeAway==='away' ? -1 : 1);
+  const st = c.status?.type || {};
+  $('sbTitle').textContent = NOW && NOW.mode==='team' ? 'On the TV now' : 'Your team is playing';
+  let wp = '';
+  if (st.state==='in' && /football|basketball/.test(ev._path||'')) {
+    try { const j = await (await fetch(`${ESPN}/${ev._path}/summary?event=${ev.id}`)).json(); const w = (j.winprobability||[]).slice(-1)[0];
+      if (w && w.homeWinPercentage != null) { const home = cs.find(x => x.homeAway==='home') || cs[1], away = cs.find(x => x !== home) || cs[0];
+        const h = Math.round(w.homeWinPercentage*100), col = t => '#' + (t?.team?.color || '5B636E');
+        wp = `<div class="wp"><i style="width:${100-h}%;background:${col(away)}"></i><i style="width:${h}%;background:${col(home)}"></i></div>
+          <div class="row muted" style="justify-content:space-between;margin-top:4px"><span>${esc(away.team?.abbreviation)} ${100-h}%</span><span>Win probability</span><span>${esc(home.team?.abbreviation)} ${h}%</span></div>`; } } catch(e) {} }
+  $('sb').innerHTML = `<div class="sb">${cs.map((t,i) => `${i ? '<div class="grow" style="text-align:center"><div class="muted" style="font-size:13px">' + esc(st.shortDetail||'') + '</div></div>' : ''}
+      <div style="text-align:center"><img src="${esc(t.team?.logo||'')}" alt=""><div class="tm">${esc(t.team?.abbreviation||'')}</div></div>
+      <div class="sc">${st.state==='pre' ? '' : esc(t.score||'0')}</div>`).join('')}</div>${wp}`;
+  $('sbCard').style.display = '';
+}
+setInterval(() => { if (!document.hidden) drawScore(); }, 30000);
+setInterval(() => { if (!document.hidden) drawTonight(); }, 300000);
+
+/* How much of today's free-relay allowance is left (the TV checks; asking doesn't use a message) */
+let sentHere = 0; const countSent = () => { if (!HOME) { sentHere++; drawMeter(); } };
+function drawMeter(){
+  const u = NOW && NOW.relay; if (!u || u.limit == null) { $('meter').innerHTML = HOME ? 'Home Wi-Fi: instant, no daily limit' : ''; return; }
+  const left = Math.max(0, u.left - (HOME ? 0 : sentHere)), pct = Math.round(100*left/(u.limit||250));
+  const reset = u.reset ? new Date(u.reset*1000).toLocaleTimeString([], { weekday:'short', hour:'numeric', minute:'2-digit' }) : '';
+  $('meter').innerHTML = (HOME ? 'Home Wi-Fi: instant, no limit · ' : '') + `Relay today: <b>${left} of ${u.limit}</b> left${reset ? ' · resets ' + esc(reset) : ''}`
+    + `<div class="bar"><i style="width:${pct}%;background:${pct < 15 ? '#ff6b6b' : pct < 40 ? 'var(--gold)' : 'var(--green)'}"></i></div>`;
+}
+
+/* Home link (instant) and away link (anywhere) */
+function drawHome(){
+  const away = AWAY_PAGE + '?key=' + key;
+  if (!HOME && NOW && NOW.home) { $('homeBtn').href = NOW.home; $('homeBtn').style.display = 'block'; }
+  const rows = [];
+  if (NOW && NOW.home) rows.push(['🏠 Home link (instant, on your Wi-Fi)', NOW.home]);
+  if (NOW && NOW.homeIP) rows.push(['🏠 Home link, backup address', NOW.homeIP]);
+  rows.push(['🌍 Away link (works anywhere)', away]);
+  $('links').innerHTML = rows.map(([l,u]) => `<div class="linkrow"><div class="grow"><b>${l}</b><div class="muted" style="word-break:break-all">${esc(u)}</div></div>
+    <a href="${esc(u)}"><button class="sm">Open</button></a></div>`).join('');
+  drawSiri();
+}
+
+/* Siri: these links do something as soon as they open */
+function drawSiri(){
+  const base = (HOME ? location.origin + location.pathname : AWAY_PAGE) + '?key=' + key;
+  const L = [['Game mode (start Man Cave TV)', 'do=start'], ['Sports bar wall', 'do=mode&mode=wall'], ['Regular TV', 'do=mode&mode=tv'],
+    ['UFC fight night', 'do=start&mode=ufc'], ['TV screen off', 'do=screenoff'], ['Close Man Cave TV', 'do=stop']]
+    .concat(favList().slice(0,8).map(f => [`Watch ${f.label||f.team}`, 'do=start&watch=' + encodeURIComponent(f.label||f.team)]));
+  $('siri').innerHTML = L.map(([n,q]) => `<div class="linkrow"><div class="grow"><b>${esc(n)}</b></div><button class="sm" data-copy="${esc(base + '&' + q)}">Copy</button></div>`).join('')
+    + '<p class="muted">These use the ' + (HOME ? 'home link, so they work on your Wi-Fi. Open the away link to copy ones that work anywhere.' : 'away link, so they work anywhere.') + '</p>';
+}
+$('siri').onclick = e => { const b = e.target.closest('[data-copy]'); if (!b) return;
+  const done = () => { b.textContent = '✓ Copied'; setTimeout(() => b.textContent = 'Copy', 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, () => prompt('Copy this link:', b.dataset.copy)); else prompt('Copy this link:', b.dataset.copy); };
+
+/* Do what a Siri link asks, once */
+async function runDo(){
+  const q = new URLSearchParams(location.search), d = q.get('do'); if (!d) return;
+  history.replaceState(null, '', location.pathname + '?key=' + key);
+  const waitTV = async ms => { const end = Date.now() + ms; while (!lastSeen && Date.now() < end) await sleep(1000); return !!lastSeen; };
+  if (['start','wake','screenoff','stop','sleep'].includes(d)) { post({ type:'power', what:d }); toast({ start:'Starting Man Cave TV…', wake:'Waking the screen', screenoff:'Screen off', stop:'Closing', sleep:'Mac going to sleep' }[d]); }
+  const mode = q.get('mode'), watch = q.get('watch');
+  if (d==='mode' && mode) { post({ type:'cmd', cmd:'mode', mode }); toast('Switching…'); }
+  if (d==='start' && (mode || watch)) {
+    $('st').textContent = 'Starting Man Cave TV, then switching…';
+    if (!(await waitTV(180000))) { toast("The TV didn't answer"); return; }
+    await sleep(2000);
+    if (mode) post({ type:'cmd', cmd:'mode', mode });
+    if (watch) { const w = watch.toLowerCase(), f = favList().find(x => (x.label||x.team).toLowerCase()===w) || favList().find(x => (x.label||x.team).toLowerCase().includes(w));
+      if (f) { post({ type:'cmd', cmd:'watch', sport:f.sport, team:f.team, service:'auto' }); toast('Opening ' + (f.label||f.team) + '…'); } else toast('No team called ' + watch); }
+  }
+}
+drawTonight(); drawHome(); drawMeter();
+
 /* ---------- Start ---------- */
 if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
 else {
   /* Listen to the TV. If the relay turns the listener away (busy), the browser gives up for good, so reopen it ourselves after the wait. */
   let es = null;
   const listen = () => { if (es) es.close();
-    es = new EventSource(`https://ntfy.sh/${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
+    es = new EventSource(`${RELAY}${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
     es.onopen = () => { if (Date.now()-lastSeen > 30000) post({ type:'hello' }); };
     es.onerror = () => { if (es.readyState === 2) { if (Date.now() >= busyUntil) busyUntil = Date.now() + backoff; setTimeout(listen, Math.max(busyUntil - Date.now(), 0) + 1000); } };
   };
   listen();
+  setTimeout(runDo, 800);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && es && es.readyState === 2 && Date.now() >= busyUntil) listen(); });
   /* While the TV doesn't answer, knock less and less often (45s, then up to every 5 min) so an open phone doesn't use up the relay's daily 250 */
   let helloGap = 45000, lastHello = Date.now();

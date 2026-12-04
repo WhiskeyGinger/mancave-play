@@ -53,6 +53,8 @@
 </main>
 <div id="toast">Sent!</div>
 <script>
+/* Opened from the Mac's home address (http://…:8765)? Then talk straight to the Mac over Wi-Fi. Otherwise use the relay. */
+const RELAY = location.protocol === 'http:' ? location.origin + '/t/' : 'https://ntfy.sh/';
 const key = (new URLSearchParams(location.search).get('key')||'').toLowerCase();
 const topic = `mancave-remote-${key}`;
 const $ = id => document.getElementById(id);
@@ -63,7 +65,7 @@ const MOMENTS = {
   cars:   [['goal','⚽ His team scored','blue'],['goalOpp','Other team scored','orange'],['save','🧤 Epic save',''],['victory','🏆 Match won!','gold'],['lost','GG, next one','red'],['resetScore','↺ Reset score','']],
 };
 let theme = null;
-const send = (cmd, arg) => { fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify({ from:'remote', cmd, arg }) });
+const send = (cmd, arg) => { fetch(`${RELAY}${topic}`, { method:'POST', body: JSON.stringify({ from:'remote', cmd, arg }) });
   const t=$('toast'); t.style.opacity=1; setTimeout(()=>t.style.opacity=0,700); if (navigator.vibrate) navigator.vibrate(25); };
 function drawMoments(th){ if (th===theme) return; theme = th;
   $('moments').innerHTML = (MOMENTS[th]||MOMENTS.br).map(([c,l,cls])=>`<button class="${cls}" data-c="${c}">${l}</button>`).join(''); }
@@ -80,9 +82,9 @@ $('send').onclick = () => { const v = $('msg').value.trim(); if (v) { send('mess
 drawMoments('br');
 if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
 else {
-  fetch(`https://ntfy.sh/${topic}/json?poll=1&since=10m`).then(r=>r.text()).then(t=>t.trim().split('\n').forEach(l=>{ try { handle(JSON.parse(l).message); } catch(e){} })).catch(()=>{});
-  const es = new EventSource(`https://ntfy.sh/${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
-  fetch(`https://ntfy.sh/${topic}`, { method:'POST', body: JSON.stringify({ from:'remote', type:'hello' }) });
+  fetch(`${RELAY}${topic}/json?poll=1&since=10m`).then(r=>r.text()).then(t=>t.trim().split('\n').forEach(l=>{ try { handle(JSON.parse(l).message); } catch(e){} })).catch(()=>{});
+  const es = new EventSource(`${RELAY}${topic}/sse`); es.onmessage = e => { try { handle(JSON.parse(e.data).message); } catch(x){} };
+  fetch(`${RELAY}${topic}`, { method:'POST', body: JSON.stringify({ from:'remote', type:'hello' }) });
 }
 </script>
 </body>
