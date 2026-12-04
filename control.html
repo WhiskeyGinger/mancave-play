@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#07080A">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{--gold:#F5A524;--green:#2FD07A}
   body{margin:0;background:#07080A;color:#F2F4F7;font-family:Inter,system-ui,sans-serif;font-size:16px}
@@ -69,12 +69,99 @@
   .lg .lt{font-size:12px;font-weight:700;letter-spacing:1px;color:#8A939E}
   .linkrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1E2228}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+  /* ---------- Remote themes (More › Remote theme). T = the theme's accent ---------- */
+  .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .themes button{min-height:92px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:10px 12px;position:relative;overflow:hidden}
+  .themes button small{font-weight:500;font-size:12px;opacity:.8}
+  .themes button.on{outline:3px solid var(--T,var(--gold));outline-offset:2px}
+  .themechip{float:right;letter-spacing:0;font-family:Inter,sans-serif;color:#F2F4F7;min-height:34px;padding:4px 12px;font-size:12px;border-radius:999px;margin-top:-4px}
+  .satkeys{display:none;gap:8px;margin:2px 0 14px}
+  .satkeys button{flex:1;min-height:44px;border:0;color:#fff;font-size:12px}
+  body[data-skin] .dot.on{background:#3DDC84}
+  body[data-skin] .meter .bar i{background:var(--T)!important}
+  /* 1 Obsidian & Gold */
+  body[data-skin=obsidian]{--T:#D4A24C;background:#0B0B0D;color:#F3EFE7}
+  body[data-skin=obsidian] .brand{color:var(--T)}
+  body[data-skin=obsidian] h1,body[data-skin=obsidian] h2{font-family:'Space Grotesk',sans-serif;letter-spacing:-.3px}
+  body[data-skin=obsidian] .card{background:#141417;border-color:#2A2A30;border-radius:22px;box-shadow:inset 0 1px 0 #2E2E34}
+  body[data-skin=obsidian] button,body[data-skin=obsidian] input,body[data-skin=obsidian] select{background:#141417;border-color:#2A2A30;border-radius:16px}
+  body[data-skin=obsidian] button.gold{background:var(--T);border-color:var(--T);color:#0B0B0D}
+  body[data-skin=obsidian] nav{background:#0B0B0D;border-color:#1E1E22}
+  body[data-skin=obsidian] nav button{background:transparent}
+  body[data-skin=obsidian] nav button.on{color:var(--T)}
+  /* 2 Command Center */
+  body[data-skin=command]{--T:#3FE0FF;background:#04070B linear-gradient(#0C1620 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,#0C1620 1px,#04070B 1px) 0 0/26px 26px;color:#DDEBF3;font-family:Rajdhani,sans-serif;font-size:17px}
+  body[data-skin=command] .brand,body[data-skin=command] .lbl,body[data-skin=command] .muted,body[data-skin=command] .meter,body[data-skin=command] .status{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1px}
+  body[data-skin=command] .brand{color:var(--T)}
+  body[data-skin=command] h1{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--T)}
+  body[data-skin=command] h2{font-family:Rajdhani,sans-serif;text-transform:uppercase;letter-spacing:2px}
+  body[data-skin=command] .card{background:#06121A;border-color:#12303D;border-radius:4px}
+  body[data-skin=command] button,body[data-skin=command] input,body[data-skin=command] select{background:#07131B;border-color:#12303D;border-radius:4px;color:#9FC0CE;text-transform:uppercase;letter-spacing:1.5px;font-family:Rajdhani,sans-serif}
+  body[data-skin=command] button.gold{background:#0A2230;border-color:var(--T);color:var(--T);box-shadow:0 0 14px #3FE0FF33}
+  body[data-skin=command] #sbCard{border-color:var(--T);box-shadow:0 0 24px #3FE0FF22,inset 0 0 18px #3FE0FF14}
+  body[data-skin=command] .sb .sc{font-family:Rajdhani,sans-serif;font-weight:700;font-size:44px}
+  body[data-skin=command] nav{background:#04070B;border-color:#12303D}
+  body[data-skin=command] nav button{background:transparent;border:0}
+  body[data-skin=command] nav button.on{color:var(--T)}
+  /* 3 Stadium Pro */
+  body[data-skin=stadium]{--T:#007AC1;--H:#EF3B24;background:#090D14;color:#F2F5F9}
+  body[data-skin=stadium] h1,body[data-skin=stadium] h2,body[data-skin=stadium] .brand{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1px}
+  body[data-skin=stadium] h1{font-size:36px;font-weight:800}
+  body[data-skin=stadium] .card{background:#111824;border-color:#263142}
+  body[data-skin=stadium] #sbCard{background:var(--T);border-color:var(--T)}
+  body[data-skin=stadium] #sbCard .muted,body[data-skin=stadium] #sbCard .lbl,body[data-skin=stadium] #sbCard .tm{color:#FFFFFFCC}
+  body[data-skin=stadium] .sb .sc{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:48px}
+  body[data-skin=stadium] button,body[data-skin=stadium] input,body[data-skin=stadium] select{background:#111824;border-color:#263142}
+  body[data-skin=stadium] button{font-family:'Barlow Condensed',sans-serif;font-size:17px;letter-spacing:.5px;text-transform:uppercase}
+  body[data-skin=stadium] button.gold{background:#F2F5F9;border-color:#F2F5F9;color:#090D14}
+  body[data-skin=stadium] .lg .lt{color:var(--H)}
+  body[data-skin=stadium] nav{background:#090D14;border-color:#1B2433}
+  body[data-skin=stadium] nav button{background:transparent;border:0}
+  body[data-skin=stadium] nav button.on{color:#F2F5F9}
+  /* 4 Satellite Classic */
+  body[data-skin=satellite]{--T:#2F7DF6;background:#0A0C10;color:#E9EDF2}
+  body[data-skin=satellite] .brand{color:#AEB7C4;font-family:Inter,sans-serif;font-weight:800}
+  body[data-skin=satellite] h1,body[data-skin=satellite] h2{font-family:Inter,sans-serif;font-weight:800}
+  body[data-skin=satellite] .card{background:#1C2028;border-color:#333A46;border-radius:28px;box-shadow:inset 0 2px 0 #3B4350,0 12px 30px #00000080}
+  body[data-skin=satellite] button,body[data-skin=satellite] input,body[data-skin=satellite] select{background:#252A33;border-color:#3B4350;border-radius:999px;box-shadow:inset 0 1px 0 #353C48}
+  body[data-skin=satellite] button{font-size:14px;letter-spacing:.5px}
+  body[data-skin=satellite] button.gold{background:var(--T);border-color:var(--T);color:#fff}
+  body[data-skin=satellite] .satkeys{display:flex}
+  body[data-skin=satellite] nav{background:#1C2028;border-color:#333A46}
+  body[data-skin=satellite] nav button{background:transparent;border:0;box-shadow:none}
+  body[data-skin=satellite] nav button.on{color:var(--T)}
+  /* 5 Channel Guide */
+  body[data-skin=guide]{--T:#1F6FEB;background:#0B1220;color:#EAF0F8}
+  body[data-skin=guide] .brand{color:var(--T);font-family:Inter,sans-serif;font-weight:800}
+  body[data-skin=guide] h1,body[data-skin=guide] h2{font-family:Inter,sans-serif;font-weight:800}
+  body[data-skin=guide] .card{background:#0E1828;border-color:#1C2A40;border-radius:10px}
+  body[data-skin=guide] button,body[data-skin=guide] input,body[data-skin=guide] select{background:#111C2E;border-color:#253750;border-radius:8px}
+  body[data-skin=guide] button.gold{background:var(--T);border-color:var(--T);color:#fff}
+  body[data-skin=guide] .lg{background:#16253B;border:1px solid #2C4466;border-radius:8px;padding:10px;margin-top:6px}
+  body[data-skin=guide] .lg .lt{color:var(--T)}
+  body[data-skin=guide] .grid button{border-radius:8px}
+  body[data-skin=guide] nav{background:#0E1828;border-color:#1C2A40}
+  body[data-skin=guide] nav button{background:transparent;border:0}
+  body[data-skin=guide] nav button.on{color:#fff;background:var(--T);border-radius:8px}
+  /* 6 Gloss Black + info banner */
+  body[data-skin=banner]{--T:#2F7DF6;background:#000;color:#F4F6F9}
+  body[data-skin=banner] .brand{color:#4A4F58;font-weight:800}
+  body[data-skin=banner] h1,body[data-skin=banner] h2{font-family:Inter,sans-serif;font-weight:800}
+  body[data-skin=banner] .card{background:#0A0A0C;border-color:#23262C;border-radius:24px;box-shadow:inset 0 1px 0 #34373E}
+  body[data-skin=banner] #sbCard{background:#0D1117;border-color:#262C36;border-left:10px solid var(--T);border-radius:14px}
+  body[data-skin=banner] button,body[data-skin=banner] input,body[data-skin=banner] select{background:#111215;border-color:#23262C;color:#fff}
+  body[data-skin=banner] button{text-shadow:0 0 8px var(--T)}
+  body[data-skin=banner] button.gold{background:#08090B;border-color:var(--T);color:#fff;box-shadow:0 0 16px #2F7DF655}
+  body[data-skin=banner] nav{background:#000;border-color:#1D2026}
+  body[data-skin=banner] nav button{background:transparent;border:0}
+  body[data-skin=banner] nav button.on{color:#fff;text-shadow:0 0 10px var(--T)}
   #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--green);color:#07080A;font-weight:700;padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}
 </style>
 </head>
 <body>
 <main>
-  <div class="brand">ODDS &amp; ENDS · MAN CAVE TV</div>
+  <div class="brand">ODDS &amp; ENDS · MAN CAVE TV <button class="themechip sm" id="themeChip" aria-label="Change remote theme">Theme</button></div>
   <h1>Control</h1>
   <div class="status"><span class="dot" id="dot"></span><span id="st">Connecting to the TV…</span></div>
   <div class="meter" id="meter"></div>
@@ -86,6 +173,10 @@
       <p class="muted" style="margin-top:0">Every game on right now. Tap <b>Watch</b> and the TV switches to it.</p>
       <div id="liveGames"><p class="muted">Looking for live games…</p></div>
       <button id="liveMore" class="sm" style="display:none;width:100%;margin-top:10px">Show all</button>
+    </div>
+    <div class="satkeys" aria-label="Shortcut keys">
+      <button data-mode="auto" style="background:#D9453D">My teams</button><button data-mode="wall" style="background:#C9A12E;color:#111">Bar wall</button>
+      <button data-mode="ufc" style="background:#3FAF5A">UFC</button><button data-mode="tv" style="background:#3C7DD9">TV</button>
     </div>
     <div class="card"><h2>What's on</h2>
       <div class="grid">
@@ -354,6 +445,10 @@
   </section>
 
   <section class="tab" id="t-more">
+    <div class="card" id="themeCard"><h2>Remote theme</h2>
+      <p class="muted" style="margin-top:0">Changes how this remote looks on this phone. Try them during a game.</p>
+      <div class="themes" id="rthemes"></div>
+    </div>
     <div class="card"><h2>Put it on your Home Screen</h2>
       <p class="muted" style="margin-top:0">Opens full-screen like an app.</p>
       <ol class="muted" style="padding-left:20px;margin:0">
@@ -963,6 +1058,22 @@ loadLive(true);
 setInterval(() => loadLive(), 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); });
 
+
+
+/* ---------- Remote themes ---------- */
+const THEMES = [['','Original','Gold on black','#F5A524','#101317'],['obsidian','Obsidian & Gold','Luxury black and gold','#D4A24C','#141417'],
+  ['command','Command Center','Glowing cockpit','#3FE0FF','#06121A'],['stadium','Stadium Pro','Your team colors','#007AC1','#111824'],
+  ['satellite','Satellite Classic','Classic TV remote','#2F7DF6','#1C2028'],['guide','Channel Guide','Cable guide style','#1F6FEB','#0E1828'],['banner','Gloss Black','Backlit keys and info banner','#2F7DF6','#0A0A0C']];
+function setTheme(t){ if (t) document.body.dataset.skin = t; else delete document.body.dataset.skin;
+  try { localStorage.setItem('mc.theme', t); } catch(e) {}
+  const m = document.querySelector('meta[name=theme-color]'); const th = THEMES.find(x => x[0]===t) || THEMES[0]; if (m) m.content = th[4];
+  drawThemes(); }
+function drawThemes(){ const cur = document.body.dataset.skin || '';
+  $('rthemes').innerHTML = THEMES.map(([id,n,d,a,bg]) => `<button data-th="${id}" class="${id===cur?'on':''}" style="background:${bg};border-color:${a};color:#fff;--T:${a};text-shadow:none;font-family:Inter,sans-serif;text-transform:none;letter-spacing:0">
+    <span style="position:absolute;top:10px;left:12px;width:26px;height:6px;border-radius:3px;background:${a}"></span><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join(''); }
+$('rthemes').onclick = e => { const b = e.target.closest('[data-th]'); if (b) { setTheme(b.dataset.th); toast('Theme: ' + b.querySelector('b').textContent); } };
+$('themeChip').onclick = () => { document.querySelector('nav [data-tab=more]').click(); setTimeout(() => $('themeCard').scrollIntoView({ behavior:'smooth' }), 50); };
+try { setTheme(localStorage.getItem('mc.theme') || ''); } catch(e) { drawThemes(); }
 
 /* ---------- Start ---------- */
 if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
