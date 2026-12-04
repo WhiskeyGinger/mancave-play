@@ -64,6 +64,9 @@
   .sb .sc{font-family:Oswald,sans-serif;font-size:34px;line-height:1}
   .sb .tm{font-weight:700;font-size:14px;color:#A9B1BB}
   .wp{height:8px;border-radius:4px;overflow:hidden;display:flex;margin-top:10px}
+  .lg{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1E2228}.lg:last-child{border-bottom:0}
+  .lg img{width:22px;height:22px;object-fit:contain;vertical-align:middle}
+  .lg .lt{font-size:12px;font-weight:700;letter-spacing:1px;color:#8A939E}
   .linkrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1E2228}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--green);color:#07080A;font-weight:700;padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -79,6 +82,11 @@
 
   <section class="tab on" id="t-now">
     <div class="card" id="sbCard" style="display:none"><div class="lbl" style="margin-top:0" id="sbTitle">On the TV now</div><div id="sb"></div></div>
+    <div class="card"><h2>Live now <span class="muted" id="liveCount" style="font-family:Inter,sans-serif;font-size:14px;font-weight:500"></span></h2>
+      <p class="muted" style="margin-top:0">Every game on right now. Tap <b>Watch</b> and the TV switches to it.</p>
+      <div id="liveGames"><p class="muted">Looking for live games…</p></div>
+      <button id="liveMore" class="sm" style="display:none;width:100%;margin-top:10px">Show all</button>
+    </div>
     <div class="card"><h2>What's on</h2>
       <div class="grid">
         <button class="gold" data-mode="auto">Auto: my teams</button>
@@ -913,6 +921,48 @@ async function runDo(){
   }
 }
 drawTonight(); drawHome(); drawMeter();
+
+/* ---------- Live now: every game being played, one tap to watch ---------- */
+const LIVE_SRC = [['nfl','NFL','football/nfl',''],['nba','NBA','basketball/nba',''],['cfb','NCAAF','football/college-football','groups=80&limit=300'],
+  ['cbb','NCAAB','basketball/mens-college-basketball','groups=50&limit=300'],['nhl','NHL','hockey/nhl',''],['mlb','MLB','baseball/mlb',''],['wnba','WNBA','basketball/wnba',''],
+  ['soccer','Bundesliga','soccer/ger.1',''],['soccer','Champions League','soccer/uefa.champions',''],['soccer','Premier League','soccer/eng.1',''],['soccer','La Liga','soccer/esp.1',''],
+  ['soccer','Serie A','soccer/ita.1',''],['soccer','Ligue 1','soccer/fra.1',''],['soccer','MLS','soccer/usa.1',''],['soccer','Friendly','soccer/fifa.friendly',''],['ufc','UFC','mma/ufc','']];
+let liveList = [], liveAll = false, liveAt = 0;
+async function loadLive(force){
+  if (document.hidden || (!force && Date.now() - liveAt < 45000)) return; liveAt = Date.now();
+  const out = [];
+  await Promise.all(LIVE_SRC.map(async ([sp, lg, path, qs]) => { try {
+    const j = await (await fetch(`${ESPN}/${path}/scoreboard${qs?'?'+qs:''}`)).json();
+    (j.events||[]).forEach(e => { if (e.competitions?.[0]?.status?.type?.state === 'in') out.push({ sp, lg, path, e }); }); } catch(x) {} }));
+  const favs = favList(), mine = x => favs.some(f => f.sport===x.sp && matches(x.e, f));
+  const tvCount = x => (x.e.competitions?.[0]?.broadcasts||[]).length ? 0 : 1;
+  out.sort((a,b) => (mine(b)-mine(a)) || LIVE_SRC.findIndex(s=>s[2]===a.path) - LIVE_SRC.findIndex(s=>s[2]===b.path) || tvCount(a)-tvCount(b));
+  liveList = out.map(x => Object.assign(x, { mine: mine(x) })); drawLive();
+}
+function drawLive(){
+  $('liveCount').textContent = liveList.length ? `· ${liveList.length}` : '';
+  if (!liveList.length) { $('liveGames').innerHTML = '<p class="muted">No games live right now.</p>'; $('liveMore').style.display = 'none'; return; }
+  const shown = liveAll ? liveList : liveList.slice(0, 8);
+  $('liveGames').innerHTML = shown.map((x, i) => { const c = x.e.competitions?.[0] || {}, st = c.status?.type || {};
+    const cs = (c.competitors||[]).slice().sort(a => a.homeAway==='away' ? -1 : 1);
+    const tv = [].concat(...(c.broadcasts||[]).map(b => b.names||[])).slice(0,2).join(', ');
+    const teams = x.sp==='ufc' ? esc(x.e.shortName||x.e.name)
+      : cs.map(t => `${t.team?.logo ? `<img src="${esc(t.team.logo)}" alt="" onerror="this.style.display='none'">` : ''} <b>${esc(t.team?.abbreviation||t.team?.shortDisplayName||'')}</b> ${esc(t.score||'0')}`).join(' <span class="muted">–</span> ');
+    return `<div class="lg"><div class="grow"><div class="lt">${x.mine ? '★ ' : ''}${esc(x.lg)}</div><div>${teams}</div>
+      <div class="muted">${esc(st.shortDetail||'')}${tv ? ' · ' + esc(tv) : ''}</div></div><button class="sm gold" data-live="${i}">▶ Watch</button></div>`; }).join('');
+  $('liveMore').style.display = liveList.length > 8 ? '' : 'none';
+  $('liveMore').textContent = liveAll ? 'Show fewer' : `Show all ${liveList.length}`;
+}
+$('liveMore').onclick = () => { liveAll = !liveAll; drawLive(); };
+$('liveGames').onclick = e => { const b = e.target.closest('[data-live]'); if (!b) return; const x = liveList[+b.dataset.live]; if (!x) return;
+  const c = x.e.competitions?.[0] || {}, home = (c.competitors||[]).find(t => t.homeAway==='home') || (c.competitors||[])[0] || {};
+  const team = x.sp==='soccer' ? (home.team?.displayName||'') : (home.team?.abbreviation||'');
+  post({ type:'cmd', cmd:'watch', sport:x.sp, team, service:'auto' });
+  b.textContent = '✓ Sent'; setTimeout(() => b.textContent = '▶ Watch', 2000); toast('Switching the TV…'); };
+loadLive(true);
+setInterval(() => loadLive(), 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); });
+
 
 /* ---------- Start ---------- */
 if (!key) document.querySelector('main').innerHTML = '<h1>Open this from the QR code in Man Cave TV Settings.</h1>';
