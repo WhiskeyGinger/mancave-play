@@ -752,7 +752,11 @@ else {
   };
   listen();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && es && es.readyState === 2 && Date.now() >= busyUntil) listen(); });
-  setInterval(() => { if (Date.now()-lastSeen > 60000 && Date.now() > busyUntil) post({ type:'hello' }); }, 45000);
+  /* While the TV doesn't answer, knock less and less often (45s, then up to every 5 min) so an open phone doesn't use up the relay's daily 250 */
+  let helloGap = 45000, lastHello = Date.now();
+  setInterval(() => { if (Date.now()-lastSeen < 60000) { helloGap = 45000; return; }
+    if (document.hidden || Date.now() < busyUntil || Date.now()-lastHello < helloGap) return;
+    lastHello = Date.now(); helloGap = Math.min(helloGap*2, 300000); post({ type:'hello' }); }, 15000);
 }
 </script>
 </body>
